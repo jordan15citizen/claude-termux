@@ -1,7 +1,7 @@
 #!/bin/sh
 # claude-termux installer: Claude Code on Android via Termux + proot-distro (Debian).
 #
-#   curl -fsSL https://raw.githubusercontent.com/OWNER/claude-termux/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/jordan15citizen/claude-termux/main/install.sh | sh
 #   CLAUDE_VERSION=latest sh install.sh      # do not pin
 #
 # Environment:
@@ -18,7 +18,7 @@ DEFAULT_VERSION="2.1.346"
 
 CLAUDE_VERSION="${CLAUDE_VERSION:-$DEFAULT_VERSION}"
 DISTRO="debian"
-REPO="${CLAUDE_TERMUX_REPO:-OWNER/claude-termux}"
+REPO="${CLAUDE_TERMUX_REPO:-jordan15citizen/claude-termux}"
 REF="${CLAUDE_TERMUX_REF:-main}"
 PREFIX="${PREFIX:-}"
 
@@ -65,9 +65,6 @@ if [ -f "$0" ]; then
   fi
 fi
 if [ -z "$SRC" ]; then
-  case "$REPO" in
-    OWNER/*) die "no local checkout found and CLAUDE_TERMUX_REPO is not set; clone the repo and run ./install.sh" ;;
-  esac
   step "Downloading claude-termux payload from github.com/$REPO ($REF)"
   mkdir -p "$WORK/src"
   curl -fsSL -o "$WORK/src.tgz" "https://github.com/$REPO/archive/$REF.tar.gz" ||

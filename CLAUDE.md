@@ -46,7 +46,7 @@ Cases worth covering: fresh install, re-run (no Debian/Claude reinstall), `CLAUD
 
 - proot-distro rootfs path `$PREFIX/var/lib/proot-distro/installed-rootfs/debian`.
 - Binding the stage dir onto `/mnt` works.
-- The piped install (tarball download from GitHub) works. It needs `CLAUDE_TERMUX_REPO`, and `OWNER/claude-termux` is still a placeholder until the repo exists.
+- The piped install (tarball download from GitHub) works. The default repo is `jordan15citizen/claude-termux` (override with `CLAUDE_TERMUX_REPO`).
 - The README's folder-binding recipe.
 
 ## Commits

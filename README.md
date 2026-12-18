@@ -9,10 +9,10 @@ One-command installer for [Claude Code](https://claude.com/claude-code) on Andro
 In Termux (F-Droid or GitHub build, not the Play Store build):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/OWNER/claude-termux/main/install.sh | CLAUDE_TERMUX_REPO=OWNER/claude-termux sh
+curl -fsSL https://raw.githubusercontent.com/jordan15citizen/claude-termux/main/install.sh | sh
 ```
 
-> `OWNER` is a placeholder until the repo is published. Or clone it and run `./install.sh`, which needs no network beyond the Debian and Claude downloads.
+> Prefer to read it first? Clone the repo and run `./install.sh`; a local checkout needs no extra download beyond Debian and Claude.
 
 Then run `claude`. First run asks you to log in: open the printed URL in your phone's browser and paste the code back.
 
