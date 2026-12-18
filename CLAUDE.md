@@ -33,7 +33,7 @@ The README states that the project uses no allocator/loader tricks, no binary ed
 
 ## How to test without a device
 
-Stub `proot-distro`, `curl`, `apt-get` and `pkg` on PATH. Point `PREFIX` at a fake path containing `com.termux`, and `PD_ROOTFS` at a fake rootfs (both overrides are supported). Run scripts under `dash`. Do not run `install.sh` for real outside Termux, and never run `apt-get` or the Claude installer against the host while testing. Then:
+Stub `proot-distro`, `curl`, `apt-get` and `pkg` on PATH. Point `PREFIX` at a fake path containing `com.termux`, and `PD_BASE` at a fake proot-distro data dir (both overrides are supported). Stub both layouts: `containers/<n>/rootfs` (new, with `list -q`) and `installed-rootfs/<n>` (old, where `list -q` fails). Run scripts under `dash`. Do not run `install.sh` for real outside Termux, and never run `apt-get` or the Claude installer against the host while testing. Then:
 
 ```sh
 for f in install.sh doctor.sh uninstall.sh lib/*.sh patches/*.sh; do sh -n "$f" && dash -n "$f"; done
@@ -44,9 +44,9 @@ Cases worth covering: fresh install, re-run (no Debian/Claude reinstall), `CLAUD
 
 ## Unverified assumptions (confirm on a device, then update this file)
 
-- proot-distro rootfs path `$PREFIX/var/lib/proot-distro/installed-rootfs/debian`.
+- Detection of an installed distro: first public version assumed `installed-rootfs/<name>` and FAILED on the maintainer's phone (new proot-distro uses `containers/<name>/rootfs`, error "container 'debian' already exists"). Now uses `proot-distro list -q` plus both directory layouts. Fixed against stubs only; not yet re-run on the device.
 - Binding the stage dir onto `/mnt` works.
-- The piped install (tarball download from GitHub) works. The default repo is `jordan15citizen/claude-termux` (override with `CLAUDE_TERMUX_REPO`).
+- The piped install: the payload download and unpack worked on the device (seen in the maintainer's output). Everything after the Debian step is still unseen. The default repo is `jordan15citizen/claude-termux` (override with `CLAUDE_TERMUX_REPO`).
 - The README's folder-binding recipe.
 
 ## Commits

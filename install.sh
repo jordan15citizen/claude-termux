@@ -49,7 +49,21 @@ case "$CLAUDE_VERSION" in
   *) die "CLAUDE_VERSION must be X.Y.Z, 'stable' or 'latest' (got '$CLAUDE_VERSION')" ;;
 esac
 
-ROOTFS="${PD_ROOTFS:-$PREFIX/var/lib/proot-distro/installed-rootfs/$DISTRO}"
+PD_BASE="${PD_BASE:-$PREFIX/var/lib/proot-distro}"
+
+# Is the distro installed? Ask proot-distro first (newer versions list containers
+# with `list -q`), then fall back to the on-disk layouts: containers/<n>/rootfs
+# (newer) and installed-rootfs/<n> (older/legacy). Requires /etc/os-release so an
+# empty or interrupted directory does not count as installed.
+distro_installed() {
+  if names=$(proot-distro list -q 2>/dev/null) && [ -n "$names" ]; then
+    if printf '%s\n' "$names" | grep -qx "$DISTRO"; then
+      return 0
+    fi
+  fi
+  [ -e "$PD_BASE/containers/$DISTRO/rootfs/etc/os-release" ] ||
+    [ -e "$PD_BASE/installed-rootfs/$DISTRO/etc/os-release" ]
+}
 LAUNCHER="$PREFIX/bin/claude"
 CONF="$PREFIX/etc/claude-termux.conf"
 
@@ -92,11 +106,12 @@ else
   pkg install -y proot-distro || die "could not install proot-distro (try: pkg update)"
 fi
 
-if [ -d "$ROOTFS" ]; then
+if distro_installed; then
   step "Debian already installed, keeping it"
 else
   step "Installing Debian (this downloads a few hundred MB)"
-  proot-distro install "$DISTRO" || die "could not install $DISTRO"
+  proot-distro install "$DISTRO" ||
+    die "could not install $DISTRO. If it says the container exists or is incomplete, check 'proot-distro list' and, only if it is broken, 'proot-distro remove $DISTRO' then re-run."
 fi
 
 # ---- in-distro setup ---------------------------------------------------------
@@ -108,9 +123,15 @@ proot-distro login "$DISTRO" --bind "$STAGE:/mnt" -- \
 
 # ---- launcher + state --------------------------------------------------------
 step "Writing launcher $LAUNCHER"
-if [ -e "$LAUNCHER" ] && ! grep -q 'claude-termux launcher' "$LAUNCHER" 2>/dev/null; then
-  mv "$LAUNCHER" "$LAUNCHER.bak"
-  msg "    existing $LAUNCHER moved to $LAUNCHER.bak"
+if { [ -e "$LAUNCHER" ] || [ -L "$LAUNCHER" ]; } && ! grep -q 'claude-termux launcher' "$LAUNCHER" 2>/dev/null; then
+  bak="$LAUNCHER.bak"
+  n=0
+  while [ -e "$bak" ] || [ -L "$bak" ]; do
+    n=$((n + 1))
+    bak="$LAUNCHER.bak.$n"
+  done
+  mv "$LAUNCHER" "$bak"
+  msg "    existing $LAUNCHER moved to $bak"
 fi
 
 if [ "$PINNED" -eq 1 ]; then

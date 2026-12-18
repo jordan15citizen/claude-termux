@@ -5,7 +5,21 @@ set -u
 
 PREFIX="${PREFIX:-}"
 DISTRO="debian"
-ROOTFS="${PD_ROOTFS:-$PREFIX/var/lib/proot-distro/installed-rootfs/$DISTRO}"
+PD_BASE="${PD_BASE:-$PREFIX/var/lib/proot-distro}"
+
+# Is the distro installed? Ask proot-distro first (newer versions list containers
+# with `list -q`), then fall back to the on-disk layouts: containers/<n>/rootfs
+# (newer) and installed-rootfs/<n> (older/legacy). Requires /etc/os-release so an
+# empty or interrupted directory does not count as installed.
+distro_installed() {
+  if names=$(proot-distro list -q 2>/dev/null) && [ -n "$names" ]; then
+    if printf '%s\n' "$names" | grep -qx "$DISTRO"; then
+      return 0
+    fi
+  fi
+  [ -e "$PD_BASE/containers/$DISTRO/rootfs/etc/os-release" ] ||
+    [ -e "$PD_BASE/installed-rootfs/$DISTRO/etc/os-release" ]
+}
 LAUNCHER="$PREFIX/bin/claude"
 CONF="$PREFIX/etc/claude-termux.conf"
 FAILS=0
@@ -44,17 +58,17 @@ else
 fi
 
 # 4. Debian
-if [ -d "$ROOTFS" ]; then
-  ok "Debian rootfs present"
+if [ "$HAVE_PD" -eq 1 ] && distro_installed; then
+  ok "Debian installed"
   HAVE_DEB=1
 else
-  bad "Debian not installed ($ROOTFS missing)" "proot-distro install debian   (or re-run ./install.sh)"
+  bad "Debian not installed (not listed by proot-distro, no rootfs under $PD_BASE)" "proot-distro install debian   (or re-run ./install.sh). If it says the container exists but is broken: proot-distro remove debian, then re-run"
   HAVE_DEB=0
 fi
 
 # 5. claude binary
-BIN="$ROOTFS/root/.local/bin/claude"
-if [ "$HAVE_DEB" -eq 1 ] && [ -x "$BIN" ]; then
+# Ask the container itself, so this works with any proot-distro storage layout.
+if [ "$HAVE_DEB" -eq 1 ] && proot-distro login "$DISTRO" -- test -x /root/.local/bin/claude >/dev/null 2>&1; then
   ok "claude binary present in Debian"
   HAVE_BIN=1
 else

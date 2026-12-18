@@ -113,6 +113,7 @@ When adding a row, say whether you used the scripts or manual steps.
 | Claude upgrades itself and then crashes | auto-updater ran | Re-run `./install.sh` (it sets `DISABLE_AUTOUPDATER=1` when pinned) |
 | `~/.local/bin is not in your PATH` during install | Installer warning | Harmless; the launcher uses the absolute path |
 | `claude: command not found` in Termux | Launcher missing or `$PREFIX/bin` not on PATH | `./doctor.sh`, then `./install.sh` |
+| `Error: container 'debian' already exists` / `could not install debian` | Older versions of these scripts looked for the Debian rootfs at the pre-5.x `installed-rootfs/` path, so newer proot-distro (which stores it under `containers/<name>/rootfs`) looked "missing" | Re-run the install one-liner to get the fixed scripts. They now ask `proot-distro list -q` first. Reported on a real device. |
 | Pasted heredoc fails in fish/zsh | Those shells do not support it | Run `bash` first, or use the one-liner |
 | Claude cannot see your files | It only sees the Debian filesystem | See [Binding project folders](#binding-project-folders) |
 | Session killed when screen is off | Android/HyperOS battery management | `termux-wake-lock`; set Termux battery to "No restrictions"; lock it in Recents |
@@ -122,7 +123,8 @@ When adding a row, say whether you used the scripts or manual steps.
 ## Testing status
 
 - Verified here: `sh -n` and `dash -n` on all scripts; install, re-run, `latest`, invalid version, non-Termux, non-aarch64, failed installer download, foreign-launcher backup, patch hooks, doctor (healthy and several broken states) and uninstall (confirm/decline), all against stub `proot-distro`/`curl`/`apt-get` on an aarch64 Linux host.
-- **Not verified:** a run on a real Termux device; the real `proot-distro` CLI behavior (rootfs path `$PREFIX/var/lib/proot-distro/installed-rootfs/debian`, bind onto `/mnt`); the piped-install tarball download; shellcheck (not yet run, see below).
+- **Seen on a real device:** the piped install downloads and unpacks the payload, and detects an existing `proot-distro`. The first public version then failed on a device that already had Debian, because it looked in the old `installed-rootfs/` path. Newer proot-distro uses `containers/<name>/rootfs`. This is fixed (it now asks `proot-distro list -q`, with directory fallbacks for both layouts) and tested against stubs for both layouts, but not yet re-run on the device.
+- **Not verified:** the rest of a real run (the `/mnt` bind, apt, the Claude install, the launcher); the stub's `list -q` behavior follows the proot-distro docs, not a device; shellcheck (not yet run).
 
 ## Contributing patches
 

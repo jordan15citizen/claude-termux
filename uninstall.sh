@@ -7,7 +7,21 @@ set -eu
 
 PREFIX="${PREFIX:-}"
 DISTRO="debian"
-ROOTFS="${PD_ROOTFS:-$PREFIX/var/lib/proot-distro/installed-rootfs/$DISTRO}"
+PD_BASE="${PD_BASE:-$PREFIX/var/lib/proot-distro}"
+
+# Is the distro installed? Ask proot-distro first (newer versions list containers
+# with `list -q`), then fall back to the on-disk layouts: containers/<n>/rootfs
+# (newer) and installed-rootfs/<n> (older/legacy). Requires /etc/os-release so an
+# empty or interrupted directory does not count as installed.
+distro_installed() {
+  if names=$(proot-distro list -q 2>/dev/null) && [ -n "$names" ]; then
+    if printf '%s\n' "$names" | grep -qx "$DISTRO"; then
+      return 0
+    fi
+  fi
+  [ -e "$PD_BASE/containers/$DISTRO/rootfs/etc/os-release" ] ||
+    [ -e "$PD_BASE/installed-rootfs/$DISTRO/etc/os-release" ]
+}
 LAUNCHER="$PREFIX/bin/claude"
 CONF="$PREFIX/etc/claude-termux.conf"
 
@@ -39,8 +53,8 @@ if [ -e "$CONF" ]; then
   printf 'Removed %s\n' "$CONF"
 fi
 
-if [ -d "$ROOTFS" ]; then
-  printf '\nThe Debian rootfs at %s still exists.\n' "$ROOTFS"
+if command -v proot-distro >/dev/null 2>&1 && distro_installed; then
+  printf '\nThe Debian container "%s" still exists.\n' "$DISTRO"
   printf 'Removing it deletes EVERYTHING inside it (Claude Code, its login, any files you kept there).\n'
   printf 'Type "yes" to remove it, anything else to keep it: '
   answer=""
@@ -57,5 +71,5 @@ if [ -d "$ROOTFS" ]; then
     printf 'Kept Debian. Remove later with: proot-distro remove %s\n' "$DISTRO"
   fi
 else
-  printf 'No Debian rootfs found; nothing else to remove.\n'
+  printf 'No Debian container found; nothing else to remove.\n'
 fi
