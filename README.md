@@ -1,0 +1,102 @@
+# claude-termux
+
+One-command installer for [Claude Code](https://claude.com/claude-code) on Android, using Termux and proot-distro (Debian).
+
+> **Status: not yet run on a real device.** The logic is tested with stubbed `proot-distro`/`curl`/`apt-get` (see [Testing status](#testing-status)). The manual steps these scripts automate were verified on the author's phone; the scripts themselves still need a first on-device run.
+
+## Install
+
+In Termux (F-Droid or GitHub build, not the Play Store build):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/OWNER/claude-termux/main/install.sh | CLAUDE_TERMUX_REPO=OWNER/claude-termux sh
+```
+
+> `OWNER` is a placeholder until the repo is published. Or clone it and run `./install.sh`, which needs no network beyond the Debian and Claude downloads.
+
+Then run `claude`. First run asks you to log in: open the printed URL in your phone's browser and paste the code back.
+
+fish/zsh users: paste the line above as-is (it contains no heredocs). If you ever paste multi-line snippets, run `bash` first.
+
+## What it does
+
+1. Checks you are in Termux on `aarch64`; stops with a clear message otherwise.
+2. Installs `proot-distro` if missing and Debian if missing. Existing installs are kept.
+3. Runs `lib/distro-setup.sh` inside Debian (bound at `/mnt`): installs `curl ca-certificates git ripgrep`, then Claude Code with the official installer. Then it runs any scripts in `patches/`.
+4. Writes `$PREFIX/bin/claude`, a launcher that runs `proot-distro login debian --shared-tmp -- env DISABLE_AUTOUPDATER=1 /root/.local/bin/claude "$@"` (the env var is only set when pinned).
+5. Records the pin in `$PREFIX/etc/claude-termux.conf` so `doctor.sh` can compare.
+
+It is safe to re-run. It does not collect telemetry, and it never asks for or prints credentials.
+
+Companion scripts: `./doctor.sh` (diagnose, prints the exact fix per failure) and `./uninstall.sh` (removes the launcher; removes Debian only after you type `yes`).
+
+## About the `curl | bash`
+
+Two things are fetched from the network and executed:
+
+1. **This repo's `install.sh`**, if you use the one-liner. You can read it first, or clone the repo and run it locally. When piped, it downloads this repo's tarball from GitHub to get `lib/` and `patches/`.
+2. **`https://claude.ai/install.sh`**, Anthropic's official installer, run *inside* the Debian container as root there. This is the only third-party script executed. The script downloads it to a temp file first (so a failed download is not piped into bash), then runs it. Nothing else is fetched and run.
+
+## Why the version is pinned
+
+Claude Code 2.1.347 and later bundle Bun 1.5.0, which crashes on arm64 under PRoot with `panic: malloc: pointer is not the start of an allocated block` when the TUI runs. `claude --version` still works, so the crash only shows up when you start a session.
+
+- Bun report: [oven-sh/bun#50912](https://github.com/oven-sh/bun/issues/50912), closed 2026-12-16. It says the fix is PR #50809 (commit `07641907c47`).
+- Claude Code report: [anthropics/claude-code#117449](https://github.com/anthropics/claude-code/issues/117449), open.
+- **State when last checked (2026-12-18):** the Bun fix is merged, but no released Claude Code build is reported to contain it. 2.1.349 is shown to still bundle Bun 1.5.0, and a user reports 2.1.352 still crashes. npm's `latest` is 2.1.353, which nobody has reported on. Hence the default pin of **2.1.346** (Bun 1.4.6, reported working). The pin also sets `DISABLE_AUTOUPDATER=1` so it does not upgrade itself back.
+
+These are third-party reports I read on that date, not something I reproduced. If a newer release works for you, send a PR updating the table below.
+
+## Unpin / choose a version
+
+```sh
+CLAUDE_VERSION=latest ./install.sh      # newest, auto-updater left at default
+CLAUDE_VERSION=stable ./install.sh      # Anthropic's stable channel
+CLAUDE_VERSION=2.1.346 ./install.sh     # explicit pin (this is the default)
+CLAUDE_FORCE=1 ./install.sh             # reinstall even if the version matches
+```
+
+Before unpinning, check the two issues above. When a fixed build is confirmed, change `DEFAULT_VERSION` in `install.sh` to `latest`.
+
+## Binding project folders
+
+Claude only sees the Debian filesystem. To work on a Termux or shared-storage folder, bind it (run `termux-setup-storage` once for shared storage):
+
+```sh
+proot-distro login debian --shared-tmp --bind "$HOME/projects/myapp:/work" -- \
+  sh -c 'cd /work && DISABLE_AUTOUPDATER=1 exec /root/.local/bin/claude'
+```
+
+Put that in your own script or alias, for example `~/bin/claude-here`. The generated `claude` launcher is overwritten on every `install.sh` run, so do not edit it. (This recipe is not verified on a device.)
+
+## Tested on
+
+| Device | Android / ROM | Termux | Claude Code | Result |
+| --- | --- | --- | --- | --- |
+| Redmi Note 15 5G (8 GB) | HyperOS | _version?_ | 2.1.346 | Working via the manual steps these scripts automate (reported by author). Scripts themselves: not yet run. |
+| _add yours_ | | | | |
+
+When adding a row, say whether you used the scripts or manual steps.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `panic: malloc: pointer is not the start of an allocated block` when `claude` starts the UI, while `--version` works | Claude Code 2.1.347+ bundles Bun 1.5.0, which breaks under PRoot on arm64 | `CLAUDE_VERSION=2.1.346 CLAUDE_FORCE=1 ./install.sh`. A user in #117449 reports `env -u ANDROID_ROOT claude` avoids it on 2.1.352 (single report, not tested here). |
+| Claude upgrades itself and then crashes | auto-updater ran | Re-run `./install.sh` (it sets `DISABLE_AUTOUPDATER=1` when pinned) |
+| `~/.local/bin is not in your PATH` during install | Installer warning | Harmless; the launcher uses the absolute path |
+| `claude: command not found` in Termux | Launcher missing or `$PREFIX/bin` not on PATH | `./doctor.sh`, then `./install.sh` |
+| Pasted heredoc fails in fish/zsh | Those shells do not support it | Run `bash` first, or use the one-liner |
+| Claude cannot see your files | It only sees the Debian filesystem | See [Binding project folders](#binding-project-folders) |
+| Session killed when screen is off | Android/HyperOS battery management | `termux-wake-lock`; set Termux battery to "No restrictions"; lock it in Recents |
+| `error: this must run inside Termux` | `$PREFIX` does not contain `com.termux` | Run it inside the Termux app |
+| `unsupported architecture` | Not aarch64 | Only aarch64 phones are supported |
+
+## Testing status
+
+- Verified here: `sh -n` and `dash -n` on all scripts; install, re-run, `latest`, invalid version, non-Termux, non-aarch64, failed installer download, foreign-launcher backup, patch hooks, doctor (healthy and several broken states) and uninstall (confirm/decline), all against stub `proot-distro`/`curl`/`apt-get` on an aarch64 Linux host.
+- **Not verified:** a run on a real Termux device; the real `proot-distro` CLI behavior (rootfs path `$PREFIX/var/lib/proot-distro/installed-rootfs/debian`, bind onto `/mnt`); the piped-install tarball download; shellcheck (not yet run, see below).
+
+## Contributing patches
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Short version: one fix per PR, with symptom, cause, source link and how to test.

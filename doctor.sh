@@ -1,0 +1,124 @@
+#!/bin/sh
+# claude-termux doctor: checks the install and prints the exact fix for each failure.
+# Exit status: 0 if all checks pass, 1 otherwise. Read-only; changes nothing.
+set -u
+
+PREFIX="${PREFIX:-}"
+DISTRO="debian"
+ROOTFS="${PD_ROOTFS:-$PREFIX/var/lib/proot-distro/installed-rootfs/$DISTRO}"
+LAUNCHER="$PREFIX/bin/claude"
+CONF="$PREFIX/etc/claude-termux.conf"
+FAILS=0
+
+ok() { printf '[ ok ] %s\n' "$*"; }
+bad() {
+  printf '[FAIL] %s\n       fix: %s\n' "$1" "$2"
+  FAILS=$((FAILS + 1))
+}
+warn() { printf '[warn] %s\n' "$*"; }
+
+# 1. Termux
+case "$PREFIX" in
+  *com.termux*) ok "running in Termux" ;;
+  *)
+    bad "not running in Termux (\$PREFIX='$PREFIX')" "run this inside the Termux app (F-Droid/GitHub build)"
+    printf '\n%s check(s) failed.\n' "$FAILS"
+    exit 1
+    ;;
+esac
+
+# 2. arch
+arch=$(uname -m)
+case "$arch" in
+  aarch64 | arm64) ok "architecture $arch" ;;
+  *) bad "unsupported architecture '$arch'" "only aarch64 devices are supported" ;;
+esac
+
+# 3. proot-distro
+if command -v proot-distro >/dev/null 2>&1; then
+  ok "proot-distro installed"
+  HAVE_PD=1
+else
+  bad "proot-distro missing" "pkg install -y proot-distro   (or re-run ./install.sh)"
+  HAVE_PD=0
+fi
+
+# 4. Debian
+if [ -d "$ROOTFS" ]; then
+  ok "Debian rootfs present"
+  HAVE_DEB=1
+else
+  bad "Debian not installed ($ROOTFS missing)" "proot-distro install debian   (or re-run ./install.sh)"
+  HAVE_DEB=0
+fi
+
+# 5. claude binary
+BIN="$ROOTFS/root/.local/bin/claude"
+if [ "$HAVE_DEB" -eq 1 ] && [ -x "$BIN" ]; then
+  ok "claude binary present in Debian"
+  HAVE_BIN=1
+else
+  bad "claude binary missing in Debian" "re-run ./install.sh (add CLAUDE_FORCE=1 to force a reinstall)"
+  HAVE_BIN=0
+fi
+
+# 6. claude --version
+INSTALLED=""
+if [ "$HAVE_BIN" -eq 1 ] && [ "$HAVE_PD" -eq 1 ]; then
+  out=$(proot-distro login "$DISTRO" --shared-tmp -- env DISABLE_AUTOUPDATER=1 /root/.local/bin/claude --version 2>&1)
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    INSTALLED=$(printf '%s\n' "$out" | sed -n 's/^\([0-9][0-9.]*\).*/\1/p' | head -n 1)
+    ok "claude --version -> $(printf '%s\n' "$out" | head -n 1)"
+    warn "--version succeeds even on builds that crash in the TUI (Bun 1.5.0 bug); see README troubleshooting if 'claude' panics"
+  else
+    bad "claude --version failed (exit $rc): $(printf '%s\n' "$out" | head -n 1)" "re-run: CLAUDE_FORCE=1 ./install.sh"
+  fi
+fi
+
+# 7. pinned vs installed
+PINNED=""
+if [ -f "$CONF" ]; then
+  PINNED=$(sed -n 's/^CLAUDE_VERSION=//p' "$CONF" | head -n 1)
+fi
+if [ -z "$PINNED" ]; then
+  bad "no install state found ($CONF)" "run ./install.sh"
+else
+  case "$PINNED" in
+    latest | stable) ok "not pinned (CLAUDE_VERSION=$PINNED)" ;;
+    *)
+      if [ -z "$INSTALLED" ]; then
+        warn "cannot compare: installed version unknown (pin is $PINNED)"
+      elif [ "$INSTALLED" = "$PINNED" ]; then
+        ok "installed version matches pin ($PINNED)"
+      else
+        bad "installed $INSTALLED but pin is $PINNED" "CLAUDE_FORCE=1 ./install.sh   (or CLAUDE_VERSION=$INSTALLED ./install.sh to adopt it)"
+      fi
+      ;;
+  esac
+fi
+
+# 8. launcher
+if [ -x "$LAUNCHER" ] && grep -q 'claude-termux launcher' "$LAUNCHER" 2>/dev/null; then
+  ok "launcher present: $LAUNCHER"
+  case "$PINNED" in
+    latest | stable | "") ;;
+    *)
+      if grep -q 'DISABLE_AUTOUPDATER=1' "$LAUNCHER"; then
+        ok "auto-updater disabled in launcher"
+      else
+        bad "pinned to $PINNED but launcher does not set DISABLE_AUTOUPDATER=1" "re-run ./install.sh"
+      fi
+      ;;
+  esac
+else
+  bad "launcher missing or not ours ($LAUNCHER)" "re-run ./install.sh"
+fi
+
+printf '\n'
+if [ "$FAILS" -eq 0 ]; then
+  printf 'All checks passed.\n'
+  exit 0
+fi
+printf '%s check(s) failed.\n' "$FAILS"
+exit 1
