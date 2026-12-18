@@ -1,0 +1,54 @@
+# CLAUDE.md: instructions for Claude Code sessions in this repo
+
+claude-termux is a small open-source installer for Claude Code on Android (Termux + proot-distro Debian). Read README.md and CONTRIBUTING.md first. This file is the short version of what matters, plus what is easy to get wrong.
+
+## Layout
+
+- `install.sh`: POSIX sh, runs in Termux. Preflight, installs proot-distro and Debian only if missing, binds `lib/distro-setup.sh` at `/mnt` and runs it in Debian, writes the launcher with printf, records the pin in `$PREFIX/etc/claude-termux.conf`.
+- `lib/distro-setup.sh`: runs INSIDE Debian as root. apt packages, official Claude installer, then `patches.d/*.sh`.
+- `patches/NN-name.sh`: contributed fixes (empty for now). See CONTRIBUTING.md.
+- `doctor.sh`, `uninstall.sh`: diagnostics and removal. Both are standalone, so a constant like the rootfs path is duplicated on purpose.
+
+## Hard rules (from the maintainer)
+
+1. **Ask before publishing.** Do not create a GitHub repo, push, open a PR, or publish anything without the user's explicit yes in this session. Local commits are fine only when asked.
+2. **Only claim what was tested.** Label anything not run on a real Termux device as unverified, in docs and in your replies. Current status: logic tested with stubs only; the scripts have never run on a device, and shellcheck has never run (binary download was blocked).
+3. **No telemetry.** The only remote script we execute is `https://claude.ai/install.sh`, and the README explains that `curl | bash`. No other fetch-and-run.
+4. **No dependencies** beyond what Termux ships plus proot-distro.
+5. **Never print, log or ask for credentials.** `gh` stores its token in plain text in `~/.config/gh/hosts.yml`; never `cat` it or commit it.
+6. **Do not use the user's real email.** Commits use the GitHub noreply address, configured locally in this repo (`git config user.email`). Do not put any email address in files.
+7. **Keep it small.** One fix per change, POSIX sh only (no bashisms, no `local`, no `[[ ]]`), idempotent, shellcheck-clean.
+
+## The version pin (re-check, do not assume)
+
+`DEFAULT_VERSION="2.1.346"` in `install.sh` exists because Claude Code 2.1.347+ bundles Bun 1.5.0, which panics on arm64 under PRoot (`malloc: pointer is not the start of an allocated block`). `claude --version` still works; the crash appears when the TUI runs.
+
+- Bun issue oven-sh/bun#50912 (closed 2026-12-16, fix PR #50809, commit 07641907c47). Claude Code issue anthropics/claude-code#117449 (open).
+- On 2026-12-18 the fix was merged in Bun but in no released Claude Code build: 2.1.349 still bundled Bun 1.5.0, 2.1.352 was reported crashing, 2.1.353 (npm `latest`) unreported.
+- Before changing the pin, re-read both issues and the npm release list (`curl -s https://registry.npmjs.org/@anthropic-ai/claude-code`). Need a confirmed-working build, ideally tested on a device. If one exists, change `DEFAULT_VERSION` to `latest` and update the README section "Why the version is pinned" in the same change.
+
+## Mechanism guarantee
+
+The README states that the project uses no allocator/loader tricks, no binary edits, and only sets `DISABLE_AUTOUPDATER=1`. Keep that true, or update the README section "What this changes, and what it doesn't" in the same change. Any patch must declare its mechanism class, reversibility and system-library impact (CONTRIBUTING.md).
+
+## How to test without a device
+
+Stub `proot-distro`, `curl`, `apt-get` and `pkg` on PATH. Point `PREFIX` at a fake path containing `com.termux`, and `PD_ROOTFS` at a fake rootfs (both overrides are supported). Run scripts under `dash`. Do not run `install.sh` for real outside Termux, and never run `apt-get` or the Claude installer against the host while testing. Then:
+
+```sh
+for f in install.sh doctor.sh uninstall.sh lib/*.sh patches/*.sh; do sh -n "$f" && dash -n "$f"; done
+shellcheck -s sh install.sh doctor.sh uninstall.sh lib/*.sh patches/*.sh   # not yet run
+```
+
+Cases worth covering: fresh install, re-run (no Debian/Claude reinstall), `CLAUDE_VERSION=latest`, invalid version, non-Termux, non-aarch64, failed download, foreign launcher backup, doctor healthy/broken, uninstall yes/no.
+
+## Unverified assumptions (confirm on a device, then update this file)
+
+- proot-distro rootfs path `$PREFIX/var/lib/proot-distro/installed-rootfs/debian`.
+- Binding the stage dir onto `/mnt` works.
+- The piped install (tarball download from GitHub) works. It needs `CLAUDE_TERMUX_REPO`, and `OWNER/claude-termux` is still a placeholder until the repo exists.
+- The README's folder-binding recipe.
+
+## Commits
+
+End commit messages with the attribution line the harness specifies. Keep the author as the repo-local git identity.

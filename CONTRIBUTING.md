@@ -4,14 +4,23 @@ Small, focused patches are welcome. This project stays small on purpose: POSIX `
 
 ## One fix per PR
 
-Each PR does one thing. Include all four of these in the description:
+Each PR does one thing. Include all of these in the description:
 
+0. **Mechanism**: class, reversibility and system-library impact (see below).
 1. **Symptom**: exactly what the user sees (paste the error text).
 2. **Cause**: why it happens.
 3. **Source link**: issue, PR, docs or commit supporting the cause.
 4. **How to test**: commands, plus the device/Android version/Termux version/Claude Code version you tested on. Say clearly if you could **not** test it on a device.
 
 Also add a row to the README troubleshooting table (symptom -> cause -> fix) and, if you tested on a new device, to the tested-on table.
+
+## Declare the mechanism
+
+Wrapper/env patches and binary/loader edits carry very different risk, so every patch must say which it is, in the PR description and in the header comment of the script:
+
+- **Mechanism class**: (a) wrapper/env/launch-argument change, (b) config or package change, or (c) edit to the Claude Code binary, the dynamic loader, or any system library. Class (c) needs a maintainer's explicit sign-off and a strong reason.
+- **Reversible?** Say how to undo it (delete a file, unset a variable, `apt-get remove X`). A patch that cannot be undone without removing the whole Debian container must say so.
+- **Touches system libraries?** Yes or no. If it uses `LD_PRELOAD`, `LD_LIBRARY_PATH`, allocator variables, `patchelf` or similar, say so, because the README says the project does none of this by default. The README section "What this changes, and what it doesn't" must be updated in the same PR.
 
 ## Adding a patch
 
@@ -34,6 +43,9 @@ Template:
 # Symptom: ...
 # Cause:   ...
 # Source:  https://...
+# Mechanism: (a) wrapper/env | (b) config/package | (c) binary/loader/library edit
+# Reversible: how to undo it
+# Touches system libraries: no
 # Remove when: ...
 set -eu
 

@@ -30,6 +30,33 @@ It is safe to re-run. It does not collect telemetry, and it never asks for or pr
 
 Companion scripts: `./doctor.sh` (diagnose, prints the exact fix per failure) and `./uninstall.sh` (removes the launcher; removes Debian only after you type `yes`).
 
+## What this changes, and what it doesn't
+
+**Mechanism.** The pin is a version choice, not a patch. The scripts install an older official Claude Code release and run it through a shell wrapper with one environment variable. They contain no allocator or loader tricks and no binary edits:
+
+- no `LD_PRELOAD`, `LD_LIBRARY_PATH`, allocator/`MALLOC_*` variables, or custom loader;
+- no editing of the Claude Code binary (no `patchelf`, `sed -i` on binaries, or byte patching);
+- the only variable the launcher sets is `DISABLE_AUTOUPDATER=1`, and only when pinned. The `ANDROID_ROOT` idea in the troubleshooting table is something you can run by hand. The scripts never apply it.
+
+(Checked by grepping the scripts for these primitives and by reading them. The shipped `patches/` directory is empty.)
+
+**Where it writes.**
+
+| Where | What | Removed by `uninstall.sh`? |
+| --- | --- | --- |
+| Termux `$PREFIX/bin/claude` | the launcher script (an existing file is moved to `claude.bak` and restored on uninstall) | yes |
+| Termux `$PREFIX/etc/claude-termux.conf` | the recorded pin | yes |
+| Termux packages | `proot-distro` and its dependencies, via `pkg install` | **no**; remove with `pkg uninstall proot-distro` |
+| `$PREFIX/var/lib/proot-distro/.../debian` | the Debian rootfs | only if you type `yes` |
+| Inside Debian: packages | `curl ca-certificates git ripgrep` plus their dependencies, via `apt-get install` | with the rootfs |
+| Inside Debian: `/root/.local/bin/claude`, `~/.claude` | Claude Code and its login/config, written by the official installer | with the rootfs |
+
+**System libraries.** Nothing here modifies Android, Termux's own libraries, or existing Debian libraries. Everything runs in userspace under PRoot, with no root on the phone. `apt-get install` adds packages and their dependencies to the Debian container the normal way. It does not replace or patch libraries that are already there, and `apt-get update` only refreshes package lists.
+
+**Reversible?** Yes, with two caveats. To undo everything, run `./uninstall.sh`, answer `yes` to remove Debian, then run `pkg uninstall proot-distro` if you want it gone too. If you answer no, the launcher is removed but the Debian container, its packages, Claude Code and your login stay. To go back to an unpinned install, re-run `CLAUDE_VERSION=latest ./install.sh`; no cleanup is needed first.
+
+**Contributed patches are different.** A script in `patches/` runs as root inside the container and can do anything, so the guarantees above cover only what ships in this repo. [CONTRIBUTING.md](CONTRIBUTING.md) requires every patch to say which kind of mechanism it is (wrapper/env, or binary/loader/library edit) and whether it can be undone. Review those before merging.
+
 ## About the `curl | bash`
 
 Two things are fetched from the network and executed:
