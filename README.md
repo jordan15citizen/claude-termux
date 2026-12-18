@@ -2,7 +2,7 @@
 
 One-command installer for [Claude Code](https://claude.com/claude-code) on Android, using Termux and proot-distro (Debian).
 
-> **Status: partly verified on one real device.** `install.sh` has completed on the author's phone on top of an existing setup. A fresh install, `doctor.sh` and `uninstall.sh` have so far only been tested against stubs. See [Testing status](#testing-status) for exactly what has and has not been seen on a device.
+> **Status: partly verified on one real device.** `install.sh` has completed, and `doctor.sh` has passed all checks, on the author's phone on top of an existing setup. A fresh install and `uninstall.sh` have so far only been tested against stubs. See [Testing status](#testing-status) for exactly what has and has not been seen on a device.
 
 ## Install
 
@@ -100,7 +100,7 @@ Put that in your own script or alias, for example `~/bin/claude-here`. The gener
 
 | Device | Android / ROM | Termux | Claude Code | Result |
 | --- | --- | --- | --- | --- |
-| Redmi Note 15 5G (8 GB) | HyperOS | _version?_ | 2.1.346 | `install.sh` (piped one-liner) completed on a phone that already had proot-distro, Debian 13 (trixie) and Claude Code 2.1.346 from the manual steps (author's output, 2026-12-18). Not yet run on device: a fresh install, `doctor.sh`, `uninstall.sh`. |
+| Redmi Note 15 5G (8 GB) | HyperOS | _version?_ | 2.1.346 | `install.sh` (piped one-liner) completed on a phone that already had proot-distro, Debian 13 (trixie) and Claude Code 2.1.346 from the manual steps (author's output, 2026-12-18). `doctor.sh` (piped from GitHub) then passed all checks on the same phone. Not yet run on device: a fresh install, `uninstall.sh`. |
 | _add yours_ | | | | |
 
 When adding a row, say whether you used the scripts or manual steps.
@@ -123,8 +123,8 @@ When adding a row, say whether you used the scripts or manual steps.
 ## Testing status
 
 - Verified here: `sh -n` and `dash -n` on all scripts; install, re-run, `latest`, invalid version, non-Termux, non-aarch64, failed installer download, foreign-launcher backup, patch hooks, doctor (healthy and several broken states) and uninstall (confirm/decline), all against stub `proot-distro`/`curl`/`apt-get` on an aarch64 Linux host.
-- **Seen on a real device** (author's output, re-run on an existing setup): the piped install downloads and unpacks the payload; it detects an existing `proot-distro` and Debian; the `/mnt` bind and the in-distro script run; `apt-get` runs; it skips the Claude install when the pinned version is already there; it backs up an existing `claude` launcher and writes ours. The first public version failed here because it looked for Debian in the old `installed-rootfs/` path, while newer proot-distro uses `containers/<name>/rootfs`. That is fixed by asking `proot-distro list -q`, with directory fallbacks.
-- **Not yet seen on a device:** a fresh install (installing Debian, and running the official Claude installer; that step was skipped because 2.1.346 was already installed); `doctor.sh`; `uninstall.sh`; the pinned build actually starting its TUI through the generated launcher; shellcheck (not yet run).
+- **Seen on a real device** (author's output, re-run on an existing setup): the piped install downloads and unpacks the payload; it detects an existing `proot-distro` and Debian; the `/mnt` bind and the in-distro script run; `apt-get` runs; it skips the Claude install when the pinned version is already there; it backs up an existing `claude` launcher and writes ours; `doctor.sh` reports all checks passing afterwards. The first public version failed here because it looked for Debian in the old `installed-rootfs/` path, while newer proot-distro uses `containers/<name>/rootfs`. That is fixed by asking `proot-distro list -q`, with directory fallbacks.
+- **Not yet seen on a device:** a fresh install (installing Debian, and running the official Claude installer; that step was skipped because 2.1.346 was already installed); `uninstall.sh`; the pinned build actually starting its TUI through the generated launcher; shellcheck (not yet run).
 
 ## Contributing patches
 

@@ -44,8 +44,8 @@ Cases worth covering: fresh install, re-run (no Debian/Claude reinstall), `CLAUD
 
 ## Unverified assumptions (confirm on a device, then update this file)
 
-- Seen working on the maintainer's phone (their output, 2026-12-18, an existing setup: Debian 13 trixie, Claude 2.1.346 already installed): piped payload download, proot-distro/Debian detection (after a fix: the first version assumed `installed-rootfs/<name>`, but new proot-distro uses `containers/<name>/rootfs`; detection now uses `proot-distro list -q` plus both layouts), the `/mnt` bind, apt, skip-if-pinned-version-present, launcher backup and write.
-- NOT yet seen on a device: fresh Debian install; the official Claude installer step (it was skipped there); `doctor.sh`; `uninstall.sh`; starting the TUI through the generated launcher; shellcheck. The default repo is `jordan15citizen/claude-termux` (override with `CLAUDE_TERMUX_REPO`).
+- Seen working on the maintainer's phone (their output, 2026-12-18, an existing setup: Debian 13 trixie, Claude 2.1.346 already installed): piped payload download, proot-distro/Debian detection (after a fix: the first version assumed `installed-rootfs/<name>`, but new proot-distro uses `containers/<name>/rootfs`; detection now uses `proot-distro list -q` plus both layouts), the `/mnt` bind, apt, skip-if-pinned-version-present, launcher backup and write; `doctor.sh` (piped from GitHub) passed all checks afterwards.
+- NOT yet seen on a device: fresh Debian install; the official Claude installer step (it was skipped there); `uninstall.sh`; starting the TUI through the generated launcher; shellcheck. The default repo is `jordan15citizen/claude-termux` (override with `CLAUDE_TERMUX_REPO`).
 - The README's folder-binding recipe.
 
 ## Commits
