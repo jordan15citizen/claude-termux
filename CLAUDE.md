@@ -44,9 +44,8 @@ Cases worth covering: fresh install, re-run (no Debian/Claude reinstall), `CLAUD
 
 ## Unverified assumptions (confirm on a device, then update this file)
 
-- Detection of an installed distro: first public version assumed `installed-rootfs/<name>` and FAILED on the maintainer's phone (new proot-distro uses `containers/<name>/rootfs`, error "container 'debian' already exists"). Now uses `proot-distro list -q` plus both directory layouts. Fixed against stubs only; not yet re-run on the device.
-- Binding the stage dir onto `/mnt` works.
-- The piped install: the payload download and unpack worked on the device (seen in the maintainer's output). Everything after the Debian step is still unseen. The default repo is `jordan15citizen/claude-termux` (override with `CLAUDE_TERMUX_REPO`).
+- Seen working on the maintainer's phone (their output, 2026-12-18, an existing setup: Debian 13 trixie, Claude 2.1.346 already installed): piped payload download, proot-distro/Debian detection (after a fix: the first version assumed `installed-rootfs/<name>`, but new proot-distro uses `containers/<name>/rootfs`; detection now uses `proot-distro list -q` plus both layouts), the `/mnt` bind, apt, skip-if-pinned-version-present, launcher backup and write.
+- NOT yet seen on a device: fresh Debian install; the official Claude installer step (it was skipped there); `doctor.sh`; `uninstall.sh`; starting the TUI through the generated launcher; shellcheck. The default repo is `jordan15citizen/claude-termux` (override with `CLAUDE_TERMUX_REPO`).
 - The README's folder-binding recipe.
 
 ## Commits
