@@ -24,12 +24,19 @@ LAUNCHER="$PREFIX/bin/claude"
 CONF="$PREFIX/etc/claude-termux.conf"
 FAILS=0
 
-ok() { printf '[ ok ] %s\n' "$*"; }
+# Colour only on a terminal, and never when NO_COLOR is set (https://no-color.org).
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  C_OK=$(printf '\033[32m') C_BAD=$(printf '\033[1;31m') C_WARN=$(printf '\033[33m') C_OFF=$(printf '\033[0m')
+else
+  C_OK="" C_BAD="" C_WARN="" C_OFF=""
+fi
+
+ok() { printf '[%s ok %s] %s\n' "$C_OK" "$C_OFF" "$*"; }
 bad() {
-  printf '[FAIL] %s\n       fix: %s\n' "$1" "$2"
+  printf '[%sFAIL%s] %s\n       fix: %s\n' "$C_BAD" "$C_OFF" "$1" "$2"
   FAILS=$((FAILS + 1))
 }
-warn() { printf '[warn] %s\n' "$*"; }
+warn() { printf '[%swarn%s] %s\n' "$C_WARN" "$C_OFF" "$*"; }
 
 # 1. Termux
 case "$PREFIX" in
@@ -83,7 +90,10 @@ if [ "$HAVE_BIN" -eq 1 ] && [ "$HAVE_PD" -eq 1 ]; then
   rc=$?
   if [ "$rc" -eq 0 ]; then
     INSTALLED=$(printf '%s\n' "$out" | sed -n 's/^\([0-9][0-9.]*\).*/\1/p' | head -n 1)
-    ok "claude --version -> $(printf '%s\n' "$out" | head -n 1)"
+    # proot-distro may print warnings before the version; show the version line.
+    VLINE=$(printf '%s\n' "$out" | grep '^[0-9]' | head -n 1)
+    [ -n "$VLINE" ] || VLINE=$(printf '%s\n' "$out" | head -n 1)
+    ok "claude --version -> $VLINE"
     warn "--version succeeds even on builds that crash in the TUI (Bun 1.5.0 bug); see README troubleshooting if 'claude' panics"
   else
     bad "claude --version failed (exit $rc): $(printf '%s\n' "$out" | head -n 1)" "re-run: CLAUDE_FORCE=1 ./install.sh"
@@ -131,8 +141,8 @@ fi
 
 printf '\n'
 if [ "$FAILS" -eq 0 ]; then
-  printf 'All checks passed.\n'
+  printf '%sAll checks passed.%s\n' "$C_OK" "$C_OFF"
   exit 0
 fi
-printf '%s check(s) failed.\n' "$FAILS"
+printf '%s%s check(s) failed.%s\n' "$C_BAD" "$FAILS" "$C_OFF"
 exit 1

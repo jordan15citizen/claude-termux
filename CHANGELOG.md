@@ -5,7 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 ## [Unreleased]
 
 ### Fixed
-- `install.sh` and `doctor.sh` give `proot-distro login` `</dev/null` as stdin, so a piped run should no longer print `proot warning: can't sanitize binding "/proc/self/fd/0"` or show it in doctor's version line. Stub-tested only; unverified on a device.
+- `install.sh` and `doctor.sh` give `proot-distro login` `</dev/null` as stdin, intended to stop `proot warning: can't sanitize binding "/proc/self/fd/0"` on piped runs. **Did not fix it on the Redmi Note 9: the author reports the warning is still there** (cause unconfirmed; a cached copy of the script is possible but unchecked). Harmless, so the change is left in.
+- `doctor.sh` shows the version line from `claude --version` even if proot-distro prints warnings first, so the warning no longer hides the version. Stub-tested only.
+
+### Added
+- Coloured output in `install.sh` and `doctor.sh` on a terminal. Off when output is piped or redirected, or when `NO_COLOR` is set. Stub/pty-tested only; not seen on a device.
 
 ### Changed
 - README: added doctor, log-capture and tagged-install commands (unverified on a device beyond the doctor one-liner).

@@ -25,10 +25,22 @@ REPO="${CLAUDE_TERMUX_REPO:-jordan15citizen/claude-termux}"
 REF="${CLAUDE_TERMUX_REF:-main}"
 PREFIX="${PREFIX:-}"
 
+# Colour only on a terminal, and never when NO_COLOR is set (https://no-color.org).
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  C_STEP=$(printf '\033[1;36m') C_OK=$(printf '\033[1;32m') C_OFF=$(printf '\033[0m')
+else
+  C_STEP="" C_OK="" C_OFF=""
+fi
+if [ -t 2 ] && [ -z "${NO_COLOR:-}" ]; then
+  C_ERR=$(printf '\033[1;31m') C_ERR_OFF=$(printf '\033[0m')
+else
+  C_ERR="" C_ERR_OFF=""
+fi
+
 msg() { printf '%s\n' "$*"; }
-step() { printf '==> %s\n' "$*"; }
+step() { printf '%s==>%s %s\n' "$C_STEP" "$C_OFF" "$*"; }
 die() {
-  printf 'error: %s\n' "$*" >&2
+  printf '%serror:%s %s\n' "$C_ERR" "$C_ERR_OFF" "$*" >&2
   exit 1
 }
 
@@ -156,7 +168,7 @@ printf 'CLAUDE_VERSION=%s\nDISTRO=%s\nCLAUDE_TERMUX_VERSION=%s\n' "$CLAUDE_VERSI
 
 # ---- summary -----------------------------------------------------------------
 msg ""
-msg "Done."
+printf '%sDone.%s\n' "$C_OK" "$C_OFF"
 msg "  claude-termux : $CLAUDE_TERMUX_VERSION"
 msg "  Claude Code : $CLAUDE_VERSION (inside proot $DISTRO)"
 if [ "$PINNED" -eq 1 ]; then
