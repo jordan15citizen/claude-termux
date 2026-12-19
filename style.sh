@@ -1,13 +1,14 @@
 #!/bin/sh
 # claude-termux style: make the terminal prettier. Opt-in; `style undo` reverses it.
 #
-#   claude-termux style [all|prompt|tools|termux|theme]    default: all
+#   claude-termux style [all|prompt|tools|termux|theme] [THEME]    default: all
 #   claude-termux style undo
 #
 #   prompt  starship prompt in Debian (Catppuccin Mocha, no Nerd Font needed)
 #   tools   eza, bat and zoxide in Debian, behind ls/ll/la/tree, cat and z
 #   termux  the same prompt and tools in Termux's own shell (bash and zsh), via pkg
-#   theme   Catppuccin Mocha colours for Termux (~/.termux/colors.properties)
+#   theme   Termux colours (~/.termux/colors.properties). THEME is catppuccin-mocha
+#           (default) or amoled (true black background, same text colours)
 #
 # Mechanism: config and package changes only (class b). It adds one marked block to
 # ~/.bashrc (Debian and Termux) and ~/.zshrc (Termux, if you use zsh), writes
@@ -19,10 +20,10 @@ set -eu
 PREFIX="${PREFIX:-}"
 DISTRO="debian"
 PD_BASE="${PD_BASE:-$PREFIX/var/lib/proot-distro}"
-THEME="catppuccin-mocha"
+THEME="${2:-catppuccin-mocha}"
 TERMUX_DIR="${TERMUX_DIR:-${HOME:-}/.termux}"
 COLORS="$TERMUX_DIR/colors.properties"
-MARK="# claude-termux style: $THEME"
+MARK_ANY="# claude-termux style: "
 
 say() { printf '==> %s\n' "$*"; }
 die() {
@@ -45,6 +46,11 @@ for d in "$HERE" "$PREFIX/share/claude-termux"; do
   fi
 done
 [ -n "$SRC" ] || die "style files not found. Run the installer first (see the README), or run this from a checkout."
+
+case "$THEME" in
+  catppuccin-mocha | amoled) ;;
+  *) die "unknown theme '$THEME' (use: catppuccin-mocha, amoled)" ;;
+esac
 
 distro_installed() {
   if names=$(proot-distro list -q 2>/dev/null) && [ -n "$names" ]; then
@@ -127,7 +133,7 @@ reload() {
 
 apply_theme() {
   mkdir -p "$TERMUX_DIR"
-  if [ -f "$COLORS" ] && ! grep -qx "$MARK" "$COLORS" 2>/dev/null; then
+  if [ -f "$COLORS" ] && ! grep -q "^$MARK_ANY" "$COLORS" 2>/dev/null; then
     bak="$COLORS.claude-termux.bak"
     n=0
     while [ -e "$bak" ]; do
@@ -143,7 +149,7 @@ apply_theme() {
 }
 
 undo_theme() {
-  if [ -f "$COLORS" ] && grep -qx "$MARK" "$COLORS" 2>/dev/null; then
+  if [ -f "$COLORS" ] && grep -q "^$MARK_ANY" "$COLORS" 2>/dev/null; then
     rm -f "$COLORS"
     say "Removed $COLORS"
     if [ -e "$COLORS.claude-termux.bak" ]; then
@@ -175,7 +181,7 @@ case "$what" in
     fi
     ;;
   -h | --help | help)
-    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   *) die "unknown option '$what' (use: all, prompt, tools, termux, theme, undo)" ;;
 esac

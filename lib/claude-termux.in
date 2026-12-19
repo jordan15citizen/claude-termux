@@ -17,7 +17,7 @@ Commands:  here, -he [args]  run Claude Code in the current folder (same as: cla
   doctor, -d        check the install and print the fix for anything wrong
   fix, -f           run doctor; if it finds a problem, re-run the installer (keeps your pin) and check again
   new-version, -nv  show the newest Claude Code on npm next to your pin (read-only, changes nothing)
-  style, -st [what] prettier terminal: prompt, tools, termux, theme (Catppuccin Mocha), all, or undo
+  style, -st [what] prettier terminal: prompt, tools, termux, theme (Catppuccin Mocha or amoled), all, or undo
   update, -up       fetch the newest claude-termux from GitHub ($REPO) and re-run the install
   install, -i       re-run the installed copy of the installer (CLAUDE_VERSION=..., CLAUDE_FORCE=1 work)
   uninstall, -un    remove the launchers; removes Debian only if you type yes

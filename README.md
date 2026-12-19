@@ -87,13 +87,14 @@ claude-termux style prompt   # starship prompt in Debian
 claude-termux style tools    # eza, bat, zoxide in Debian
 claude-termux style termux   # the same prompt and tools in Termux's own shell (bash and zsh)
 claude-termux style theme    # Catppuccin Mocha colours for Termux
+claude-termux style all amoled   # same as all, with the true-black theme (also: style theme amoled)
 claude-termux style undo     # take it all back
 ```
 
 - **Prompt:** [starship](https://starship.rs) with a Catppuccin Mocha palette. It shows the folder, the git branch and status, slow-command timing, and a `[claude-here]` badge when you are in a `claude-here` folder. It uses no icons, so no special font is needed.
 - **Tools:** `eza` behind `ls`, `ll`, `la` and `tree`; `bat` behind `cat`; `zoxide` gives you `z <folder>`. They come from Debian's own `apt`, and a package that is missing from your Debian release is skipped with a warning. Open a new Debian shell (`proot-distro login debian`) to see them.
 - **Termux itself:** `style termux` installs `starship eza bat zoxide` with `pkg` and gives Termux's own shell the same prompt and aliases. It adds the same marked block to `~/.bashrc`, and to `~/.zshrc` if you use zsh. Open a new Termux session to see it.
-- **Theme:** writes `~/.termux/colors.properties` and runs `termux-reload-settings`. An existing file is moved to `colors.properties.claude-termux.bak` and put back by `style undo`.
+- **Theme:** `catppuccin-mocha` (default) or `amoled`: true `#000000` background, so AMOLED pixels switch off, with the same text and accent colours. The prompt and `bat` set no backgrounds, so they follow either theme. Writes `~/.termux/colors.properties` and runs `termux-reload-settings`. An existing file is moved to `colors.properties.claude-termux.bak` and put back by `style undo`.
 - **Claude Code is not affected:** the aliases load only in interactive shells and are skipped when `CLAUDECODE` is set, so the shell commands Claude runs see plain `ls` and `cat`. (Unverified on a device, see below.)
 - Run `style undo` *before* `claude-termux uninstall`, because uninstall removes the scripts. Uninstall still puts your old Termux colours back, but it leaves the style blocks in `~/.bashrc`/`~/.zshrc` (Termux) and in Debian alone. They are harmless: they only load files that stay in `~/.config/claude-termux/`. The packages stay after `style undo`; remove them with `pkg uninstall` (Termux) or `apt-get remove` (Debian) if you want.
 

@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-19
+
+### Added
+- `amoled` theme: `claude-termux style theme amoled` or `claude-termux style all amoled`. True black background, Catppuccin Mocha text and accents. Switching themes keeps your original colours as the one backup. `uninstall.sh` restores them for either theme. Stub-tested only; not run on a device.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

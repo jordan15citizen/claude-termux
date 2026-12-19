@@ -57,7 +57,7 @@ for tool in claude-here claude-termux; do
 done
 # Termux colours written by `claude-termux style theme` (only if still ours).
 COLORS="${TERMUX_DIR:-${HOME:-}/.termux}/colors.properties"
-if [ -f "$COLORS" ] && grep -qx '# claude-termux style: catppuccin-mocha' "$COLORS" 2>/dev/null; then
+if [ -f "$COLORS" ] && grep -q '^# claude-termux style: ' "$COLORS" 2>/dev/null; then
   rm -f "$COLORS"
   printf 'Removed %s\n' "$COLORS"
   if [ -e "$COLORS.claude-termux.bak" ]; then
