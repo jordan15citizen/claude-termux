@@ -55,6 +55,16 @@ for tool in claude-here claude-termux; do
     printf 'Removed %s\n' "$dest"
   fi
 done
+# Termux colours written by `claude-termux style theme` (only if still ours).
+COLORS="${TERMUX_DIR:-${HOME:-}/.termux}/colors.properties"
+if [ -f "$COLORS" ] && grep -qx '# claude-termux style: catppuccin-mocha' "$COLORS" 2>/dev/null; then
+  rm -f "$COLORS"
+  printf 'Removed %s\n' "$COLORS"
+  if [ -e "$COLORS.claude-termux.bak" ]; then
+    mv "$COLORS.claude-termux.bak" "$COLORS"
+    printf 'Restored your previous colours\n'
+  fi
+fi
 # This script may be running from the copy in $SHARE; sh keeps its open file, so removing it is safe.
 rm -rf "$PREFIX/share/claude-termux"
 

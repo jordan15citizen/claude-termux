@@ -1,0 +1,45 @@
+# claude-termux style: starship prompt, Catppuccin Mocha. No Nerd Font needed.
+# Replaced on every `claude-termux style`; edit a copy and set STARSHIP_CONFIG if you want your own.
+palette = "catppuccin_mocha"
+add_newline = false
+format = "$custom$directory$git_branch$git_status$cmd_duration$line_break$character"
+
+[palettes.catppuccin_mocha]
+mauve = "#cba6f7"
+blue = "#89b4fa"
+green = "#a6e3a1"
+red = "#f38ba8"
+peach = "#fab387"
+yellow = "#f9e2af"
+teal = "#94e2d5"
+
+# Shown while you are inside a `claude-here` session folder (bound at /work).
+[custom.claude_here]
+command = "echo claude-here"
+when = 'case $PWD in /work|/work/*) true;; *) false;; esac'
+format = '[\[$output\]]($style) '
+style = "bold teal"
+
+[directory]
+style = "bold blue"
+truncation_length = 3
+truncation_symbol = "…/"
+read_only = " ro"
+
+[git_branch]
+symbol = ""
+format = "on [$branch]($style) "
+style = "mauve"
+
+[git_status]
+format = '([$all_status$ahead_behind]($style) )'
+style = "peach"
+
+[cmd_duration]
+min_time = 3000
+format = "[took $duration]($style) "
+style = "yellow"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"

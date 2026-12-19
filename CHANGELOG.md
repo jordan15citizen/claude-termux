@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.2.0] - unreleased
+
+### Added
+- `claude-termux style [all|prompt|tools|theme|undo]` (`-st`): optional, nothing runs at install. Starship prompt (Catppuccin Mocha, no Nerd Font needed, `[claude-here]` badge), `eza`/`bat`/`zoxide` behind `ls`/`ll`/`la`/`tree`, `cat` and `z`, and Termux colours (`~/.termux/colors.properties`, existing file backed up). Debian side is one marked block in `~/.bashrc` plus `~/.config/claude-termux/`; aliases are skipped in non-interactive shells and when `CLAUDECODE` is set. `uninstall.sh` restores the old Termux colours. Stub-tested only; not run on a device.
+- README: "Make the terminal stylish" section; the write-table and testing status list the new files.
+
 ## [0.1.2] - 2026-12-19
 
 ### Added
