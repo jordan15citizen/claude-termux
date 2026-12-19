@@ -68,7 +68,7 @@ fi
 
 # 5. claude binary
 # Ask the container itself, so this works with any proot-distro storage layout.
-if [ "$HAVE_DEB" -eq 1 ] && proot-distro login "$DISTRO" -- test -x /root/.local/bin/claude >/dev/null 2>&1; then
+if [ "$HAVE_DEB" -eq 1 ] && proot-distro login "$DISTRO" -- test -x /root/.local/bin/claude </dev/null >/dev/null 2>&1; then
   ok "claude binary present in Debian"
   HAVE_BIN=1
 else
@@ -79,7 +79,7 @@ fi
 # 6. claude --version
 INSTALLED=""
 if [ "$HAVE_BIN" -eq 1 ] && [ "$HAVE_PD" -eq 1 ]; then
-  out=$(proot-distro login "$DISTRO" --shared-tmp -- env DISABLE_AUTOUPDATER=1 /root/.local/bin/claude --version 2>&1)
+  out=$(proot-distro login "$DISTRO" --shared-tmp -- env DISABLE_AUTOUPDATER=1 /root/.local/bin/claude --version </dev/null 2>&1)
   rc=$?
   if [ "$rc" -eq 0 ]; then
     INSTALLED=$(printf '%s\n' "$out" | sed -n 's/^\([0-9][0-9.]*\).*/\1/p' | head -n 1)

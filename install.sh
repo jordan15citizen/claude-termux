@@ -119,10 +119,11 @@ fi
 
 # ---- in-distro setup ---------------------------------------------------------
 step "Setting up Claude Code inside Debian (version: $CLAUDE_VERSION)"
-# Bound onto /mnt, which already exists in the rootfs.
+# Bound onto /mnt, which already exists in the rootfs. stdin is /dev/null so a
+# piped install does not make proot-distro try to bind /proc/self/fd/0.
 proot-distro login "$DISTRO" --bind "$STAGE:/mnt" -- \
   env CLAUDE_VERSION="$CLAUDE_VERSION" CLAUDE_FORCE="${CLAUDE_FORCE:-}" \
-  sh /mnt/distro-setup.sh || die "in-distro setup failed (see output above). Run ./doctor.sh for diagnostics."
+  sh /mnt/distro-setup.sh </dev/null || die "in-distro setup failed (see output above). Run ./doctor.sh for diagnostics."
 
 # ---- launcher + state --------------------------------------------------------
 step "Writing launcher $LAUNCHER"

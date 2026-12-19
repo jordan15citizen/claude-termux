@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+### Fixed
+- `install.sh` and `doctor.sh` give `proot-distro login` `</dev/null` as stdin, so a piped run should no longer print `proot warning: can't sanitize binding "/proc/self/fd/0"` or show it in doctor's version line. Stub-tested only; unverified on a device.
+
 ### Changed
 - README: added doctor, log-capture and tagged-install commands (unverified on a device beyond the doctor one-liner).
 - Docs: recorded a fresh Termux install on a Redmi Note 9 (install worked and `doctor.sh` passed, per the author; Claude installer output not captured). Noted the harmless proot `/proc/self/fd/0` warning and the install size.
