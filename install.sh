@@ -11,6 +11,9 @@
 #   CLAUDE_TERMUX_REF    branch or tag for that download (default: main)
 set -eu
 
+# Installer version (semver). Keep in step with the VERSION file and CHANGELOG.md.
+CLAUDE_TERMUX_VERSION="0.1.0"
+
 # Pinned because Claude Code >= 2.1.347 bundles Bun 1.5.0, which panics on
 # arm64 under PRoot (oven-sh/bun#50912, anthropics/claude-code#117449).
 # Re-checked 2026-12-18: fix merged in Bun, but not in any released build.
@@ -148,11 +151,12 @@ fi
 chmod +x "$LAUNCHER"
 
 mkdir -p "$(dirname "$CONF")"
-printf 'CLAUDE_VERSION=%s\nDISTRO=%s\n' "$CLAUDE_VERSION" "$DISTRO" >"$CONF"
+printf 'CLAUDE_VERSION=%s\nDISTRO=%s\nCLAUDE_TERMUX_VERSION=%s\n' "$CLAUDE_VERSION" "$DISTRO" "$CLAUDE_TERMUX_VERSION" >"$CONF"
 
 # ---- summary -----------------------------------------------------------------
 msg ""
 msg "Done."
+msg "  claude-termux : $CLAUDE_TERMUX_VERSION"
 msg "  Claude Code : $CLAUDE_VERSION (inside proot $DISTRO)"
 if [ "$PINNED" -eq 1 ]; then
   msg "  Auto-update : OFF (pinned; see README to unpin)"
