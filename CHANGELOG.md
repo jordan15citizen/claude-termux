@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-19
+
 ### Fixed
 - `install.sh` and `doctor.sh` give `proot-distro login` `</dev/null` as stdin, intended to stop `proot warning: can't sanitize binding "/proc/self/fd/0"` on piped runs. **Did not fix it on the Redmi Note 9: the author reports the warning is still there** (cause unconfirmed; a cached copy of the script is possible but unchecked). Harmless, so the change is left in.
 - `doctor.sh` shows the version line from `claude --version` even if proot-distro prints warnings first, so the warning no longer hides the version. Stub-tested only.
