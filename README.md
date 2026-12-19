@@ -16,6 +16,27 @@ curl -fsSL https://raw.githubusercontent.com/jordan15citizen/claude-termux/main/
 
 Then run `claude`. First run asks you to log in: open the printed URL in your phone's browser and paste the code back.
 
+### Check that it works (doctor)
+
+Something wrong, or just want to confirm the install? Run the diagnostics in Termux. It prints the exact fix for each failed check:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jordan15citizen/claude-termux/main/doctor.sh | sh
+```
+
+To keep a log you can share when reporting a problem:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jordan15citizen/claude-termux/main/install.sh | sh 2>&1 | tee ~/install.log
+curl -fsSL https://raw.githubusercontent.com/jordan15citizen/claude-termux/main/doctor.sh | sh 2>&1 | tee ~/doctor.log
+```
+
+To install a fixed release instead of `main` (for example `v0.1.0`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jordan15citizen/claude-termux/v0.1.0/install.sh | CLAUDE_TERMUX_REF=v0.1.0 sh
+```
+
 fish/zsh users: paste the line above as-is (it contains no heredocs). If you ever paste multi-line snippets, run `bash` first.
 
 ## What it does

@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+### Changed
+- README: added doctor, log-capture and tagged-install commands (unverified on a device beyond the doctor one-liner).
+
 ## [0.1.0] - 2026-12-19
 
 First tagged version. Status: **unverified beyond a partial on-device run**. On the maintainer's phone (existing Debian 13 setup, Claude Code 2.1.346) the piped download, Debian detection, `/mnt` bind, apt, launcher write, `doctor.sh` and TUI start were seen working. Not yet seen on a device: fresh Debian install, the official Claude installer step, `uninstall.sh`, long sessions. shellcheck has never run.
