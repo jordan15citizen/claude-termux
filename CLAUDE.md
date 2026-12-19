@@ -25,7 +25,7 @@ claude-termux is a small open-source installer for Claude Code on Android (Termu
 `DEFAULT_VERSION="2.1.346"` in `install.sh` exists because Claude Code 2.1.347+ bundles Bun 1.5.0, which panics on arm64 under PRoot (`malloc: pointer is not the start of an allocated block`). `claude --version` still works; the crash appears when the TUI runs.
 
 - Bun issue oven-sh/bun#50912 (closed 2026-12-16, fix PR #50809, commit 07641907c47). Claude Code issue anthropics/claude-code#117449 (open).
-- On 2026-12-18 the fix was merged in Bun but in no released Claude Code build: 2.1.349 still bundled Bun 1.5.0, 2.1.352 was reported crashing, 2.1.353 (npm `latest`) unreported.
+- On 2026-12-18 the fix was merged in Bun but in no released Claude Code build: 2.1.349 still bundled Bun 1.5.0, 2.1.352 was reported crashing, 2.1.353 (npm `latest`) unreported by others. On 2026-12-19 the maintainer reported 2.1.353 not working on their phone (their word, no log), so the pin stays at 2.1.346.
 - Before changing the pin, re-read both issues and the npm release list (`curl -s https://registry.npmjs.org/@anthropic-ai/claude-code`). Need a confirmed-working build, ideally tested on a device. If one exists, change `DEFAULT_VERSION` to `latest` and update the README section "Why the version is pinned" in the same change.
 
 ## Mechanism guarantee
