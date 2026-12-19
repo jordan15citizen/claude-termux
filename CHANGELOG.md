@@ -4,6 +4,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-19
+
+### Added
+- `claude-here` launcher, written by `install.sh`: binds the current folder at `/work` (and shared storage at `/sdcard` when `~/storage/shared` exists), starts Claude in `/work`. `uninstall.sh` removes it. Stub-tested only; not run on a device.
+- `claude-termux` command (`-h/--help`, `-v/--version`, `doctor`, `update`, `install`, `uninstall`, `here`), written by `install.sh` from `lib/claude-termux.in`. The scripts are kept in `$PREFIX/share/claude-termux/` so it works offline; `update` downloads `install.sh` from GitHub first. `claude-here` answers a lone `-h/--help/-v/--version` with the `claude-termux` help/version. `doctor.sh` warns if either command is missing. `uninstall.sh` removes both and the stored copy. Stub-tested only (help, version, here, doctor, failed update, install, uninstall); not run on a device.
+- README: hook with facts and jokes; rewrote "Binding project folders" around `claude-here`.
+
+### Changed
+- Docs: the maintainer now reports the proot `/proc/self/fd/0` warning is fixed in `doctor.sh` as of 0.1.1 (their word, no log; `install.sh` not mentioned). Supersedes the 0.1.1 note that it was still there.
+
 ## [0.1.1] - 2026-12-19
 
 ### Fixed

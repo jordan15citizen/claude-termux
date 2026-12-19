@@ -2,6 +2,14 @@
 
 One-command installer for [Claude Code](https://claude.com/claude-code) on Android, using Termux and proot-distro (Debian).
 
+**Your phone has been a computer this whole time. Now it can have opinions about your code, too.**
+
+- 📱 No root, no laptop, no cloud VM. One `curl | sh` and a Debian container does the rest.
+- 📦 Reported on a fresh Redmi Note 9: about 105 MB to download and about 621 MB on disk (clang, llvm and python tag along as proot-distro dependencies). Your photo gallery has seen worse.
+- 🐛 The bug behind the version pin has the most poetic error message ever shipped: `malloc: pointer is not the start of an allocated block`. Even the allocator is confused about where things begin.
+- 📂 `cd` into any folder, type `claude-here`, and Claude works on *that* folder. No `--bind` incantations to memorise.
+- ✅ Reported working on two real phones (the author's own reports, see [Tested on](#tested-on)). Not three. We are honest about it.
+
 > **Status: partly verified on one real device.** `install.sh` has completed, `doctor.sh` has passed all checks, and the TUI starts through the launcher, all on the author's phone on top of an existing setup. A fresh install and `uninstall.sh` have so far only been tested against stubs. See [Testing status](#testing-status) for exactly what has and has not been seen on a device.
 
 ## Install
@@ -18,7 +26,7 @@ Then run `claude`. First run asks you to log in: open the printed URL in your ph
 
 ### Check that it works (doctor)
 
-Something wrong, or just want to confirm the install? Run the diagnostics in Termux. It prints the exact fix for each failed check:
+Something wrong, or just want to confirm the install? If it is already installed, run `claude-termux doctor`. Otherwise run the diagnostics in Termux. It prints the exact fix for each failed check:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jordan15citizen/claude-termux/main/doctor.sh | sh
@@ -45,11 +53,26 @@ fish/zsh users: paste the line above as-is (it contains no heredocs). If you eve
 2. Installs `proot-distro` if missing and Debian if missing. Existing installs are kept.
 3. Runs `lib/distro-setup.sh` inside Debian (bound at `/mnt`): installs `curl ca-certificates git ripgrep`, then Claude Code with the official installer. Then it runs any scripts in `patches/`.
 4. Writes `$PREFIX/bin/claude`, a launcher that runs `proot-distro login debian --shared-tmp -- env DISABLE_AUTOUPDATER=1 /root/.local/bin/claude "$@"` (the env var is only set when pinned).
-5. Records the pin in `$PREFIX/etc/claude-termux.conf` so `doctor.sh` can compare.
+5. Writes `$PREFIX/bin/claude-here`, the same launcher plus `--bind "$PWD:/work"` (and shared storage at `/sdcard` if `termux-setup-storage` was run), starting in `/work`, and `$PREFIX/bin/claude-termux` to manage the install (see below). A file of either name that is not ours is left alone. A copy of the scripts is kept in `$PREFIX/share/claude-termux/`.
+6. Records the pin in `$PREFIX/etc/claude-termux.conf` so `doctor.sh` can compare.
 
 It is safe to re-run. It does not collect telemetry, and it never asks for or prints credentials.
 
-Companion scripts: `./doctor.sh` (diagnose, prints the exact fix per failure) and `./uninstall.sh` (removes the launcher; removes Debian only after you type `yes`).
+### The `claude-termux` command
+
+Once installed, you do not need the one-liners or a checkout any more:
+
+```sh
+claude-termux --help       # commands
+claude-termux --version    # claude-termux version and the Claude Code setting
+claude-termux doctor       # diagnose, prints the exact fix per failure
+claude-termux update       # fetch the newest install.sh from GitHub and re-run it
+claude-termux install      # re-run the stored installer (CLAUDE_VERSION=latest, CLAUDE_FORCE=1 work)
+claude-termux uninstall    # removes the launchers; removes Debian only after you type yes
+claude-termux here         # same as claude-here
+```
+
+`claude-here -h/--help/-v/--version` (alone) shows the `claude-termux` help/version; use `claude --help` for Claude Code's own. `update` downloads `install.sh` from this repo's GitHub (`main`, or `CLAUDE_TERMUX_REF=<tag>`) to a temp file and runs it, the same thing as the install one-liner. The scripts `./doctor.sh` and `./uninstall.sh` in a checkout do the same as `doctor` and `uninstall`.
 
 ## What this changes, and what it doesn't
 
@@ -57,7 +80,7 @@ Companion scripts: `./doctor.sh` (diagnose, prints the exact fix per failure) an
 
 - no `LD_PRELOAD`, `LD_LIBRARY_PATH`, allocator/`MALLOC_*` variables, or custom loader;
 - no editing of the Claude Code binary (no `patchelf`, `sed -i` on binaries, or byte patching);
-- the only variable the launcher sets is `DISABLE_AUTOUPDATER=1`, and only when pinned. The `ANDROID_ROOT` idea in the troubleshooting table is something you can run by hand. The scripts never apply it.
+- the only variable the launchers set is `DISABLE_AUTOUPDATER=1`, and only when pinned. `claude-here` also passes proot-distro's own `--bind` option, which maps folders into the container and changes no binaries or libraries; The `ANDROID_ROOT` idea in the troubleshooting table is something you can run by hand. The scripts never apply it.
 
 (Checked by grepping the scripts for these primitives and by reading them. The shipped `patches/` directory is empty.)
 
@@ -66,6 +89,8 @@ Companion scripts: `./doctor.sh` (diagnose, prints the exact fix per failure) an
 | Where | What | Removed by `uninstall.sh`? |
 | --- | --- | --- |
 | Termux `$PREFIX/bin/claude` | the launcher script (an existing file is moved to `claude.bak` and restored on uninstall) | yes |
+| Termux `$PREFIX/bin/claude-here`, `$PREFIX/bin/claude-termux` | the folder-binding launcher and the management command | yes |
+| Termux `$PREFIX/share/claude-termux/` | a copy of the install, doctor and uninstall scripts | yes |
 | Termux `$PREFIX/etc/claude-termux.conf` | the recorded pin | yes |
 | Termux packages | `proot-distro` and its dependencies, via `pkg install` | **no**; remove with `pkg uninstall proot-distro` |
 | `$PREFIX/var/lib/proot-distro/.../debian` | the Debian rootfs | only if you type `yes` |
@@ -108,14 +133,18 @@ Before unpinning, check the two issues above. When a fixed build is confirmed, c
 
 ## Binding project folders
 
-Claude only sees the Debian filesystem. To work on a Termux or shared-storage folder, bind it (run `termux-setup-storage` once for shared storage):
+Claude only sees the Debian filesystem, so by default it cannot see your Termux files. The installer adds a second command for that:
 
 ```sh
-proot-distro login debian --shared-tmp --bind "$HOME/projects/myapp:/work" -- \
-  sh -c 'cd /work && DISABLE_AUTOUPDATER=1 exec /root/.local/bin/claude'
+cd ~/projects/myapp
+claude-here
 ```
 
-Put that in your own script or alias, for example `~/bin/claude-here`. The generated `claude` launcher is overwritten on every `install.sh` run, so do not edit it. (This recipe is not verified on a device.)
+`claude-here` binds the current folder at `/work` inside Debian and starts Claude there. If you ran `termux-setup-storage` once, your shared storage (Downloads, DCIM, Documents and so on) is also bound at `/sdcard`, so Claude can read and write it. Arguments pass through (`claude-here --resume`).
+
+Run plain `claude` for the old behaviour (Debian only). `claude-here` is regenerated by `install.sh` like `claude`, so do not edit it. Want a different mapping? Copy it to your own script and change the `--bind` flags.
+
+**Heads-up:** bound folders are live. Claude can edit or delete files there, so run it in a git repo or a copy when it matters. **Unverified:** `claude-here` has only been tested against a stub `proot-distro`, not on a device. Whether the `/sdcard` bind works on every Android version is unknown.
 
 ## Tested on
 
@@ -137,7 +166,7 @@ When adding a row, say whether you used the scripts or manual steps.
 | `claude: command not found` in Termux | Launcher missing or `$PREFIX/bin` not on PATH | `./doctor.sh`, then `./install.sh` |
 | `Error: container 'debian' already exists` / `could not install debian` | Older versions of these scripts looked for the Debian rootfs at the pre-5.x `installed-rootfs/` path, so newer proot-distro (which stores it under `containers/<name>/rootfs`) looked "missing" | Re-run the install one-liner to get the fixed scripts. They now ask `proot-distro list -q` first. Reported on a real device. |
 | Pasted heredoc fails in fish/zsh | Those shells do not support it | Run `bash` first, or use the one-liner |
-| Claude cannot see your files | It only sees the Debian filesystem | See [Binding project folders](#binding-project-folders) |
+| Claude cannot see your files | It only sees the Debian filesystem | `cd` into the folder and run `claude-here`; see [Binding project folders](#binding-project-folders) |
 | Session killed when screen is off | Android/HyperOS battery management | `termux-wake-lock`; set Termux battery to "No restrictions"; lock it in Recents |
 | `error: this must run inside Termux` | `$PREFIX` does not contain `com.termux` | Run it inside the Termux app |
 | `unsupported architecture` | Not aarch64 | Only aarch64 phones are supported |

@@ -7,6 +7,7 @@ claude-termux is a small open-source installer for Claude Code on Android (Termu
 - `install.sh`: POSIX sh, runs in Termux. Preflight, installs proot-distro and Debian only if missing, binds `lib/distro-setup.sh` at `/mnt` and runs it in Debian, writes the launcher with printf, records the pin in `$PREFIX/etc/claude-termux.conf`.
 - `lib/distro-setup.sh`: runs INSIDE Debian as root. apt packages, official Claude installer, then `patches.d/*.sh`.
 - `patches/NN-name.sh`: contributed fixes (empty for now). See CONTRIBUTING.md.
+- `lib/claude-here.in`, `lib/claude-termux.in`: templates `install.sh` fills with sed (`@PREFIX@` etc.) into `$PREFIX/bin`. All launchers carry the marker `claude-termux launcher`, which doctor/uninstall look for. `install.sh` also copies the scripts to `$PREFIX/share/claude-termux/`.
 - `doctor.sh`, `uninstall.sh`: diagnostics and removal. Both are standalone, so a constant like the rootfs path is duplicated on purpose.
 
 ## Hard rules (from the maintainer)
@@ -46,9 +47,9 @@ Cases worth covering: fresh install, re-run (no Debian/Claude reinstall), `CLAUD
 
 - Seen working on the maintainer's phone (their output, 2026-12-18, an existing setup: Debian 13 trixie, Claude 2.1.346 already installed): piped payload download, proot-distro/Debian detection (after a fix: the first version assumed `installed-rootfs/<name>`, but new proot-distro uses `containers/<name>/rootfs`; detection now uses `proot-distro list -q` plus both layouts), the `/mnt` bind, apt, skip-if-pinned-version-present, launcher backup and write; `doctor.sh` (piped from GitHub) passed all checks afterwards; the maintainer says the TUI starts through the generated launcher on 2.1.346 (their word, no log).
 - Seen on a fresh Redmi Note 9 (maintainer's pasted output, 2026-12-19; Android/Termux versions not recorded): the piped `install.sh` installed proot-distro 5.3.0 (plus clang/llvm/python as its dependencies, about 621 MB) and a fresh Debian 13, then started apt inside Debian. The pasted install log is cut off mid-apt, so the official Claude installer step was not captured; afterwards the piped `doctor.sh` passed all checks (claude binary present, version matches pin 2.1.346, launcher present, auto-updater off). The maintainer says it worked end to end on this phone (their word, no TUI log).
-- Seen as noise: `proot warning: can't sanitize binding "/proc/self/fd/0"` during install and in doctor's `claude --version` line when scripts are piped (probably stdin being a pipe; cause unconfirmed). `</dev/null` is now added to the `proot-distro login` calls in `install.sh` and `doctor.sh`; stub-tested only; the maintainer reports the warning is STILL there on the Note 9 afterwards, so the cause is not confirmed (harmless). The launcher is untouched (it needs a real stdin).
+- Seen as noise: `proot warning: can't sanitize binding "/proc/self/fd/0"` during install and in doctor's `claude --version` line when scripts are piped (probably stdin being a pipe; cause unconfirmed). `</dev/null` is now added to the `proot-distro login` calls in `install.sh` and `doctor.sh`; the maintainer first reported the warning still there on the Note 9, then (2026-12-19, their word, no log) that the stdin problem is now fixed. The maintainer says 0.1.1 fixed it in `doctor.sh` (their word, no log; `install.sh` not mentioned). The launcher is untouched (it needs a real stdin).
 - NOT yet seen on a device: the official Claude installer's own output; `uninstall.sh`; long sessions; shellcheck. The default repo is `jordan15citizen/claude-termux` (override with `CLAUDE_TERMUX_REPO`).
-- The README's folder-binding recipe.
+- `claude-here`, `claude-termux` (and the `/sdcard` bind, `update` downloading from GitHub): stub-tested only, never run on a device. The old manual folder-binding recipe was also never verified.
 
 ## Commits
 

@@ -48,6 +48,16 @@ else
   printf 'No launcher at %s\n' "$LAUNCHER"
 fi
 
+for tool in claude-here claude-termux; do
+  dest="$PREFIX/bin/$tool"
+  if [ -e "$dest" ] && grep -q 'claude-termux launcher' "$dest" 2>/dev/null; then
+    rm -f "$dest"
+    printf 'Removed %s\n' "$dest"
+  fi
+done
+# This script may be running from the copy in $SHARE; sh keeps its open file, so removing it is safe.
+rm -rf "$PREFIX/share/claude-termux"
+
 if [ -e "$CONF" ]; then
   rm -f "$CONF"
   printf 'Removed %s\n' "$CONF"

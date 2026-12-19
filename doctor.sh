@@ -139,6 +139,13 @@ else
   bad "launcher missing or not ours ($LAUNCHER)" "re-run ./install.sh"
 fi
 
+# 9. extra commands (warn only: installs from before 0.2 do not have them)
+if [ -x "$PREFIX/bin/claude-termux" ] && [ -x "$PREFIX/bin/claude-here" ]; then
+  ok "claude-termux and claude-here present"
+else
+  warn "claude-termux / claude-here missing; re-run the install one-liner to get them"
+fi
+
 printf '\n'
 if [ "$FAILS" -eq 0 ]; then
   printf '%sAll checks passed.%s\n' "$C_OK" "$C_OFF"

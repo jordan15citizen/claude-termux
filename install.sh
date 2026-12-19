@@ -12,7 +12,7 @@
 set -eu
 
 # Installer version (semver). Keep in step with the VERSION file and CHANGELOG.md.
-CLAUDE_TERMUX_VERSION="0.1.1"
+CLAUDE_TERMUX_VERSION="0.1.2"
 
 # Pinned because Claude Code >= 2.1.347 bundles Bun 1.5.0, which panics on
 # arm64 under PRoot (oven-sh/bun#50912, anthropics/claude-code#117449).
@@ -163,6 +163,34 @@ fi
 } >"$LAUNCHER"
 chmod +x "$LAUNCHER"
 
+# claude-here (current folder bound at /work) and claude-termux (help, version, doctor,
+# update, install, uninstall) are filled in from lib/*.in. A file of that name that is
+# not ours is left alone.
+SHARE="$PREFIX/share/claude-termux"
+for tool in claude-here claude-termux; do
+  dest="$PREFIX/bin/$tool"
+  if { [ -e "$dest" ] || [ -L "$dest" ]; } && ! grep -q 'claude-termux launcher' "$dest" 2>/dev/null; then
+    msg "    $dest exists and is not ours; leaving it, not writing $tool"
+  else
+    sed -e "s|@PREFIX@|$PREFIX|g" -e "s|@DISTRO@|$DISTRO|g" -e "s|@ENVARGS@|$ENVARGS|g" \
+      -e "s|@VERSION@|$CLAUDE_TERMUX_VERSION|g" -e "s|@REPO@|$REPO|g" \
+      "$SRC/lib/$tool.in" >"$dest" || die "could not write $dest"
+    chmod +x "$dest"
+  fi
+done
+
+# Keep a copy of the scripts so `claude-termux doctor|install|uninstall` work offline.
+if [ "$SRC" != "$SHARE" ]; then
+  mkdir -p "$SHARE/lib" "$SHARE/patches"
+  for f in install.sh doctor.sh uninstall.sh VERSION; do
+    [ -f "$SRC/$f" ] && cp "$SRC/$f" "$SHARE/$f"
+  done
+  cp "$SRC"/lib/* "$SHARE/lib/"
+  for p in "$SRC"/patches/*.sh; do
+    [ -f "$p" ] && cp "$p" "$SHARE/patches/"
+  done
+fi
+
 mkdir -p "$(dirname "$CONF")"
 printf 'CLAUDE_VERSION=%s\nDISTRO=%s\nCLAUDE_TERMUX_VERSION=%s\n' "$CLAUDE_VERSION" "$DISTRO" "$CLAUDE_TERMUX_VERSION" >"$CONF"
 
@@ -176,7 +204,7 @@ if [ "$PINNED" -eq 1 ]; then
 else
   msg "  Auto-update : default"
 fi
-msg "  Launcher    : $LAUNCHER"
+msg "  Launchers   : claude, claude-here (current folder), claude-termux (help, doctor, update, uninstall)"
 msg ""
 msg "Next steps:"
 msg "  1. Run:  claude"
@@ -185,9 +213,9 @@ msg "     browser, then paste the code back. Credentials are handled by Claude C
 msg "  2. Long sessions: run 'termux-wake-lock' (or use the Termux notification's Acquire wakelock)."
 msg "  3. HyperOS/MIUI: Settings > Apps > Termux > Battery > 'No restrictions',"
 msg "     and lock Termux in the Recents screen so it is not killed."
-msg "  4. Claude only sees the Debian filesystem. To work on a Termux folder, see"
-msg "     'Binding project folders' in the README."
-msg "  5. Problems? Run ./doctor.sh"
+msg "  4. Claude only sees the Debian filesystem. To work on a Termux folder, cd into"
+msg "     it and run:  claude-here   (see 'Binding project folders' in the README)."
+msg "  5. Problems? Run:  claude-termux doctor      (all commands: claude-termux --help)"
 msg ""
 msg "Note: the installer may have warned that ~/.local/bin is not in PATH. That is"
 msg "harmless; the launcher uses the absolute path."
