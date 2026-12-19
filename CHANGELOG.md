@@ -15,6 +15,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 ### Changed
 - Docs: the maintainer now reports the proot `/proc/self/fd/0` warning is fixed in `doctor.sh` as of 0.1.1 (their word, no log; `install.sh` not mentioned). Supersedes the 0.1.1 note that it was still there.
 
+### Changed
+- Docs: the maintainer reports `uninstall.sh` works on their phone (their word, no log; details not recorded).
+
 ## [0.1.1] - 2026-12-19
 
 ### Fixed

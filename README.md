@@ -10,7 +10,7 @@ One-command installer for [Claude Code](https://claude.com/claude-code) on Andro
 - 📂 `cd` into any folder, type `claude-here`, and Claude works on *that* folder. No `--bind` incantations to memorise.
 - ✅ Reported working on two real phones (the author's own reports, see [Tested on](#tested-on)). Not three. We are honest about it.
 
-> **Status: partly verified on one real device.** `install.sh` has completed, `doctor.sh` has passed all checks, and the TUI starts through the launcher, all on the author's phone on top of an existing setup. A fresh install and `uninstall.sh` have so far only been tested against stubs. See [Testing status](#testing-status) for exactly what has and has not been seen on a device.
+> **Status: partly verified on one real device.** `install.sh` has completed, `doctor.sh` has passed all checks, and the TUI starts through the launcher, all on the author's phone on top of an existing setup. A fresh install has so far only been seen via the author's pasted output, and `uninstall.sh` is reported working by the author without a log. See [Testing status](#testing-status) for exactly what has and has not been seen on a device.
 
 ## Install
 
@@ -176,7 +176,8 @@ When adding a row, say whether you used the scripts or manual steps.
 - Verified here: `sh -n` and `dash -n` on all scripts; install, re-run, `latest`, invalid version, non-Termux, non-aarch64, failed installer download, foreign-launcher backup, patch hooks, doctor (healthy and several broken states) and uninstall (confirm/decline), all against stub `proot-distro`/`curl`/`apt-get` on an aarch64 Linux host.
 - **Fresh install on a Redmi Note 9** (author's pasted output, 2026-12-19; Android and Termux versions not recorded; the author reports it worked end to end, with no TUI log): the piped `install.sh` installed proot-distro and a fresh Debian 13 and started the apt step. The pasted log is cut off partway, so the official Claude installer's output was not captured. Afterwards the piped `doctor.sh` passed all checks (claude binary present, version 2.1.346 matches the pin, launcher present, auto-updater off). The install pulls about 105 MB of Termux packages (about 621 MB on disk, including clang, llvm and python as proot-distro dependencies) plus the Debian image. A harmless `proot warning: can't sanitize binding "/proc/self/fd/0"` line appeared when piped; cause not confirmed.
 - **Seen on a real device** (author's output, re-run on an existing setup): the piped install downloads and unpacks the payload; it detects an existing `proot-distro` and Debian; the `/mnt` bind and the in-distro script run; `apt-get` runs; it skips the Claude install when the pinned version is already there; it backs up an existing `claude` launcher and writes ours; `doctor.sh` reports all checks passing afterwards; the author reports the TUI starts through the launcher on the pinned 2.1.346 (reported by the author, not captured here). The first public version failed here because it looked for Debian in the old `installed-rootfs/` path, while newer proot-distro uses `containers/<name>/rootfs`. That is fixed by asking `proot-distro list -q`, with directory fallbacks.
-- **Not yet seen on a device:** a fresh install (installing Debian, and running the official Claude installer; that step was skipped because 2.1.346 was already installed); `uninstall.sh`; long sessions; shellcheck (not yet run).
+- **Reported working, no log:** `uninstall.sh` (the author's word, 2026-12-19; details not recorded).
+- **Not yet seen on a device:** a fresh install (installing Debian, and running the official Claude installer; that step was skipped because 2.1.346 was already installed); long sessions; shellcheck (not yet run).
 
 ## Contributing patches
 
