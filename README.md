@@ -66,6 +66,8 @@ Once installed, you do not need the one-liners or a checkout any more:
 claude-termux --help       # commands
 claude-termux --version    # claude-termux version and the Claude Code setting
 claude-termux doctor       # diagnose, prints the exact fix per failure
+claude-termux fix          # -f: run doctor, re-run the installer if it finds a problem, check again
+claude-termux new-version  # -nv: newest Claude Code on npm vs your pin (read-only)
 claude-termux update       # fetch the newest install.sh from GitHub and re-run it
 claude-termux install      # re-run the stored installer (CLAUDE_VERSION=latest, CLAUDE_FORCE=1 work)
 claude-termux uninstall    # removes the launchers; removes Debian only after you type yes
