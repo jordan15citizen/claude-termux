@@ -48,12 +48,16 @@ for part in $PARTS; do
   esac
 done
 
-if [ -z "${STYLE_SKIP_APT:-}" ] && [ -n "$pkgs" ]; then
-  say "Installing Debian packages:$pkgs"
+missing=""
+for p in $pkgs; do
+  dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"
+done
+if [ -z "${STYLE_SKIP_APT:-}" ] && [ -n "$missing" ]; then
+  say "Installing Debian packages:$missing"
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -y
   # One at a time: a package missing from this Debian release must not block the others.
-  for p in $pkgs; do
+  for p in $missing; do
     apt-get install -y --no-install-recommends "$p" || printf 'warning: could not install %s, skipping it\n' "$p" >&2
   done
 fi

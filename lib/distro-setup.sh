@@ -15,10 +15,20 @@ CLAUDE_BIN="${HOME}/.local/bin/claude"
 
 say() { printf '==> %s\n' "$*"; }
 
-say "Installing Debian packages (curl ca-certificates git ripgrep)"
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -y
-apt-get install -y --no-install-recommends curl ca-certificates git ripgrep
+# Only touch apt when a package is missing (no update/upgrade otherwise).
+missing=""
+for p in curl ca-certificates git ripgrep; do
+  dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"
+done
+if [ -n "$missing" ]; then
+  say "Installing Debian packages:$missing"
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -y
+  # shellcheck disable=SC2086
+  apt-get install -y --no-install-recommends $missing
+else
+  say "Debian packages already present (curl ca-certificates git ripgrep); skipping apt"
+fi
 
 installed=""
 if [ -x "$CLAUDE_BIN" ]; then

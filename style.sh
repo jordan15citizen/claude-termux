@@ -101,10 +101,18 @@ add_block() {
 # Termux's own shell: prompt and tools through pkg, same files as in Debian.
 apply_termux() {
   if [ -z "${STYLE_SKIP_PKG:-}" ]; then
-    say "Installing Termux packages: starship eza bat zoxide"
+    missing=""
     for p in starship eza bat zoxide; do
-      pkg install -y "$p" || printf 'warning: could not install %s, skipping it\n' "$p" >&2
+      dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"
     done
+    if [ -n "$missing" ]; then
+      say "Installing Termux packages:$missing"
+      for p in $missing; do
+        pkg install -y "$p" || printf 'warning: could not install %s, skipping it\n' "$p" >&2
+      done
+    else
+      say "Termux packages already present; skipping pkg"
+    fi
   fi
   mkdir -p "$TCFG"
   cp "$SRC/style-shell.sh" "$TCFG/style.sh"
@@ -144,8 +152,14 @@ apply_theme() {
     say "Your existing colours were moved to $bak"
   fi
   cp "$SRC/style-colors-$THEME.properties" "$COLORS"
-  say "Wrote $COLORS ($THEME)"
-  reload
+  say "Wrote $COLORS ($THEME, files from $SRC)"
+  say "background in that file: $(sed -n 's/^background=//p' "$COLORS")"
+  if command -v termux-reload-settings >/dev/null 2>&1; then
+    reload
+  else
+    say "termux-reload-settings not found: swipe Termux away from Recents and reopen it"
+  fi
+  say "If the background still is not black: Termux:Styling or a Claude Code theme may be overriding it"
 }
 
 undo_theme() {

@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-19
+
+### Changed
+- The installer's Debian step and `claude-termux style` (Debian and Termux sides) check for their packages with `dpkg -s` and skip apt/pkg entirely when all are present. When some are missing, only those are installed. Nothing ever ran upgrade. Debian style path stub-tested; the other paths syntax-checked only; none run on a device.
+- `style theme` now prints the background value it wrote and where the files came from, and says to reopen Termux if `termux-reload-settings` is missing. The black-background problem reported on a phone is not diagnosed yet (possibly a stale installed copy or an override); unverified on a device.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added
