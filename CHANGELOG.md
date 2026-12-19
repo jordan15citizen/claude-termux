@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ### Changed
 - README: added doctor, log-capture and tagged-install commands (unverified on a device beyond the doctor one-liner).
+- Docs: recorded a fresh Termux install on a Redmi Note 9 (install worked and `doctor.sh` passed, per the author; Claude installer output not captured). Noted the harmless proot `/proc/self/fd/0` warning and the install size.
 
 ## [0.1.0] - 2026-12-19
 

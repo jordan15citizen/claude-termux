@@ -45,7 +45,9 @@ Cases worth covering: fresh install, re-run (no Debian/Claude reinstall), `CLAUD
 ## Unverified assumptions (confirm on a device, then update this file)
 
 - Seen working on the maintainer's phone (their output, 2026-12-18, an existing setup: Debian 13 trixie, Claude 2.1.346 already installed): piped payload download, proot-distro/Debian detection (after a fix: the first version assumed `installed-rootfs/<name>`, but new proot-distro uses `containers/<name>/rootfs`; detection now uses `proot-distro list -q` plus both layouts), the `/mnt` bind, apt, skip-if-pinned-version-present, launcher backup and write; `doctor.sh` (piped from GitHub) passed all checks afterwards; the maintainer says the TUI starts through the generated launcher on 2.1.346 (their word, no log).
-- NOT yet seen on a device: fresh Debian install; the official Claude installer step (it was skipped there); `uninstall.sh`; long sessions; shellcheck. The default repo is `jordan15citizen/claude-termux` (override with `CLAUDE_TERMUX_REPO`).
+- Seen on a fresh Redmi Note 9 (maintainer's pasted output, 2026-12-19; Android/Termux versions not recorded): the piped `install.sh` installed proot-distro 5.3.0 (plus clang/llvm/python as its dependencies, about 621 MB) and a fresh Debian 13, then started apt inside Debian. The pasted install log is cut off mid-apt, so the official Claude installer step was not captured; afterwards the piped `doctor.sh` passed all checks (claude binary present, version matches pin 2.1.346, launcher present, auto-updater off). The maintainer says it worked end to end on this phone (their word, no TUI log).
+- Seen as noise: `proot warning: can't sanitize binding "/proc/self/fd/0"` during install and in doctor's `claude --version` line when scripts are piped (probably stdin being a pipe; cause unconfirmed, fix not applied).
+- NOT yet seen on a device: the official Claude installer's own output; `uninstall.sh`; long sessions; shellcheck. The default repo is `jordan15citizen/claude-termux` (override with `CLAUDE_TERMUX_REPO`).
 - The README's folder-binding recipe.
 
 ## Commits
