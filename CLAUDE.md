@@ -8,7 +8,7 @@ claude-termux is a small open-source installer for Claude Code on Android (Termu
 - `lib/distro-setup.sh`: runs INSIDE Debian as root. apt packages, official Claude installer, then `patches.d/*.sh`.
 - `patches/NN-name.sh`: contributed fixes (empty for now). See CONTRIBUTING.md.
 - `lib/claude-here.in`, `lib/claude-termux.in`: templates `install.sh` fills with sed (`@PREFIX@` etc.) into `$PREFIX/bin`. All launchers carry the marker `claude-termux launcher`, which doctor/uninstall look for. `install.sh` also copies the scripts to `$PREFIX/share/claude-termux/`.
-- `style.sh` (Termux side) and `lib/style-distro.sh` (inside Debian), with assets `lib/style-shell.sh`, `lib/style-starship.toml`, `lib/style-colors-catppuccin-mocha.properties`: the opt-in `claude-termux style` feature. Config/package changes only, one marked block in Debian's `~/.bashrc`, reversible by `style undo`. The shell aliases must stay skipped when `CLAUDECODE` is set.
+- `style.sh` (Termux side, also styles Termux's own bash/zsh via `pkg`) and `lib/style-distro.sh` (inside Debian), with assets `lib/style-shell.sh`, `lib/style-starship.toml`, `lib/style-colors-catppuccin-mocha.properties`: the opt-in `claude-termux style` feature. Config/package changes only, one marked block in Debian's `~/.bashrc`, reversible by `style undo`. The shell aliases must stay skipped when `CLAUDECODE` is set.
 - `doctor.sh`, `uninstall.sh`: diagnostics and removal. Both are standalone, so a constant like the rootfs path is duplicated on purpose.
 
 ## Hard rules (from the maintainer)
@@ -51,7 +51,7 @@ Cases worth covering: fresh install, re-run (no Debian/Claude reinstall), `CLAUD
 - Seen as noise: `proot warning: can't sanitize binding "/proc/self/fd/0"` during install and in doctor's `claude --version` line when scripts are piped (probably stdin being a pipe; cause unconfirmed). `</dev/null` is now added to the `proot-distro login` calls in `install.sh` and `doctor.sh`; the maintainer first reported the warning still there on the Note 9, then (2026-12-19, their word, no log) that the stdin problem is now fixed. The maintainer says 0.1.1 fixed it in `doctor.sh` (their word, no log; `install.sh` not mentioned). The launcher is untouched (it needs a real stdin).
 - NOT yet seen on a device: the official Claude installer's own output; long sessions; shellcheck. The default repo is `jordan15citizen/claude-termux` (override with `CLAUDE_TERMUX_REPO`).
 - `uninstall.sh`: the maintainer says it works on their phone (2026-12-19, their word, no log; which Debian-removal answer, yes or no, and whether it ran standalone or via `claude-termux uninstall` were not stated).
-- `claude-termux style` (0.2.0): stub-tested only, never run on a device. Unseen: real apt installs of starship/eza/bat/zoxide on Debian 13, how it looks, and that Claude Code's own shell skips the aliases (it should, via `CLAUDECODE`).
+- `claude-termux style` (0.2.0; Termux shell in 0.3.0): stub-tested only, never run on a device. Unseen: real apt/pkg installs of starship/eza/bat/zoxide, how it looks, and that Claude Code's own shell skips the aliases (it should, via `CLAUDECODE`).
 - `claude-here`, `claude-termux` (and the `/sdcard` bind, `update` downloading from GitHub): stub-tested only, never run on a device. The old manual folder-binding recipe was also never verified.
 
 ## Commits

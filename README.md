@@ -82,18 +82,20 @@ claude-termux here         # same as claude-here
 Nothing below happens during a normal install. Run it when you want it:
 
 ```sh
-claude-termux style          # everything: prompt, tools, theme
+claude-termux style          # everything: Debian prompt and tools, Termux shell, theme
 claude-termux style prompt   # starship prompt in Debian
 claude-termux style tools    # eza, bat, zoxide in Debian
+claude-termux style termux   # the same prompt and tools in Termux's own shell (bash and zsh)
 claude-termux style theme    # Catppuccin Mocha colours for Termux
 claude-termux style undo     # take it all back
 ```
 
 - **Prompt:** [starship](https://starship.rs) with a Catppuccin Mocha palette. It shows the folder, the git branch and status, slow-command timing, and a `[claude-here]` badge when you are in a `claude-here` folder. It uses no icons, so no special font is needed.
 - **Tools:** `eza` behind `ls`, `ll`, `la` and `tree`; `bat` behind `cat`; `zoxide` gives you `z <folder>`. They come from Debian's own `apt`, and a package that is missing from your Debian release is skipped with a warning. Open a new Debian shell (`proot-distro login debian`) to see them.
+- **Termux itself:** `style termux` installs `starship eza bat zoxide` with `pkg` and gives Termux's own shell the same prompt and aliases. It adds the same marked block to `~/.bashrc`, and to `~/.zshrc` if you use zsh. Open a new Termux session to see it.
 - **Theme:** writes `~/.termux/colors.properties` and runs `termux-reload-settings`. An existing file is moved to `colors.properties.claude-termux.bak` and put back by `style undo`.
 - **Claude Code is not affected:** the aliases load only in interactive shells and are skipped when `CLAUDECODE` is set, so the shell commands Claude runs see plain `ls` and `cat`. (Unverified on a device, see below.)
-- Run `style undo` *before* `claude-termux uninstall`, because uninstall removes the scripts. Uninstall still puts your old Termux colours back, but it leaves the Debian side alone when you keep Debian. The apt packages stay after `style undo`; remove them with `apt-get remove` inside Debian if you want.
+- Run `style undo` *before* `claude-termux uninstall`, because uninstall removes the scripts. Uninstall still puts your old Termux colours back, but it leaves the style blocks in `~/.bashrc`/`~/.zshrc` (Termux) and in Debian alone. They are harmless: they only load files that stay in `~/.config/claude-termux/`. The packages stay after `style undo`; remove them with `pkg uninstall` (Termux) or `apt-get remove` (Debian) if you want.
 
 ## What this changes, and what it doesn't
 
@@ -117,6 +119,7 @@ claude-termux style undo     # take it all back
 | `$PREFIX/var/lib/proot-distro/.../debian` | the Debian rootfs | only if you type `yes` |
 | Inside Debian: packages | `curl ca-certificates git ripgrep` plus their dependencies, via `apt-get install` | with the rootfs |
 | Only after `claude-termux style`: Termux `~/.termux/colors.properties` | Catppuccin Mocha colours (an existing file is backed up) | yes, and the backup is restored |
+| Only after `claude-termux style termux`: Termux `~/.bashrc`, `~/.zshrc`, `~/.config/claude-termux/` | one marked block per rc file, plus the shell and starship files; packages `starship eza bat zoxide` via `pkg install` | `claude-termux style undo` (packages stay) |
 | Only after `claude-termux style`: inside Debian | `starship eza bat zoxide` via `apt-get`; `~/.config/claude-termux/`; one marked block in `/root/.bashrc` | `claude-termux style undo` (packages stay), or with the rootfs |
 | Inside Debian: `/root/.local/bin/claude`, `~/.claude` | Claude Code and its login/config, written by the official installer | with the rootfs |
 
@@ -200,7 +203,7 @@ When adding a row, say whether you used the scripts or manual steps.
 - **Fresh install on a Redmi Note 9** (author's pasted output, 2026-12-19; Android and Termux versions not recorded; the author reports it worked end to end, with no TUI log): the piped `install.sh` installed proot-distro and a fresh Debian 13 and started the apt step. The pasted log is cut off partway, so the official Claude installer's output was not captured. Afterwards the piped `doctor.sh` passed all checks (claude binary present, version 2.1.346 matches the pin, launcher present, auto-updater off). The install pulls about 105 MB of Termux packages (about 621 MB on disk, including clang, llvm and python as proot-distro dependencies) plus the Debian image. A harmless `proot warning: can't sanitize binding "/proc/self/fd/0"` line appeared when piped; cause not confirmed.
 - **Seen on a real device** (author's output, re-run on an existing setup): the piped install downloads and unpacks the payload; it detects an existing `proot-distro` and Debian; the `/mnt` bind and the in-distro script run; `apt-get` runs; it skips the Claude install when the pinned version is already there; it backs up an existing `claude` launcher and writes ours; `doctor.sh` reports all checks passing afterwards; the author reports the TUI starts through the launcher on the pinned 2.1.346 (reported by the author, not captured here). The first public version failed here because it looked for Debian in the old `installed-rootfs/` path, while newer proot-distro uses `containers/<name>/rootfs`. That is fixed by asking `proot-distro list -q`, with directory fallbacks.
 - **Reported working, no log:** `uninstall.sh` (the author's word, 2026-12-19; details not recorded).
-- **`claude-termux style` (0.2.0): stub-tested only, never run on a device.** Checked against stub `proot-distro` with a fake Debian home: apply, re-apply (one block, no duplicate lines), partial parts, undo, backup and restore of colours, `uninstall.sh` restoring colours, the `CLAUDECODE` guard, and the starship config parses as TOML. Not seen: the real `apt` installs of `starship eza bat zoxide` on your Debian, how the prompt looks, and whether Claude Code's own shell really skips the aliases.
+- **`claude-termux style` (0.2.0, Termux shell added in 0.3.0): stub-tested only, never run on a device.** Checked against stub `proot-distro` and a fake Termux and Debian home (bash and zsh): apply, re-apply (one block, no duplicate lines), partial parts, undo, backup and restore of colours, `uninstall.sh` restoring colours, the `CLAUDECODE` guard, and the starship config parses as TOML. Not seen: the real `apt` and `pkg` installs of `starship eza bat zoxide`, how the prompt looks, and whether Claude Code's own shell really skips the aliases.
 - **Not yet seen on a device:** a fresh install (installing Debian, and running the official Claude installer; that step was skipped because 2.1.346 was already installed); long sessions; shellcheck (not yet run).
 
 ## Contributing patches

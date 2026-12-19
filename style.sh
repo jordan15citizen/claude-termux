@@ -1,16 +1,18 @@
 #!/bin/sh
 # claude-termux style: make the terminal prettier. Opt-in; `style undo` reverses it.
 #
-#   claude-termux style [all|prompt|tools|theme]    default: all
+#   claude-termux style [all|prompt|tools|termux|theme]    default: all
 #   claude-termux style undo
 #
 #   prompt  starship prompt in Debian (Catppuccin Mocha, no Nerd Font needed)
 #   tools   eza, bat and zoxide in Debian, behind ls/ll/la/tree, cat and z
+#   termux  the same prompt and tools in Termux's own shell (bash and zsh), via pkg
 #   theme   Catppuccin Mocha colours for Termux (~/.termux/colors.properties)
 #
 # Mechanism: config and package changes only (class b). It adds one marked block to
-# Debian's ~/.bashrc and writes ~/.config/claude-termux/ there, installs the packages
-# with apt, and writes ~/.termux/colors.properties (an existing one is backed up).
+# ~/.bashrc (Debian and Termux) and ~/.zshrc (Termux, if you use zsh), writes
+# ~/.config/claude-termux/, installs packages with apt or pkg, and writes
+# ~/.termux/colors.properties (an existing one is backed up).
 # No loader, library or Claude Code binary is touched.
 set -eu
 
@@ -66,6 +68,57 @@ run_distro() {
     die "the Debian side failed (see output above)."
 }
 
+BEGIN='# >>> claude-termux style >>>'
+END='# <<< claude-termux style <<<'
+TCFG="${HOME:-}/.config/claude-termux"
+
+strip_block() {
+  [ -f "$1" ] || return 0
+  tmp=$(mktemp "${TMPDIR:-$PREFIX/tmp}/claude-termux-rc.XXXXXX")
+  sed -e "/^$BEGIN\$/,/^$END\$/d" "$1" >"$tmp"
+  cat "$tmp" >"$1"
+  rm -f "$tmp"
+}
+
+add_block() {
+  strip_block "$1"
+  if [ -s "$1" ] && [ -n "$(tail -c 1 "$1")" ]; then
+    printf '\n' >>"$1"
+  fi
+  {
+    printf '%s\n' "$BEGIN"
+    printf '[ -f "$HOME/.config/claude-termux/style.sh" ] && . "$HOME/.config/claude-termux/style.sh"\n'
+    printf '%s\n' "$END"
+  } >>"$1"
+}
+
+# Termux's own shell: prompt and tools through pkg, same files as in Debian.
+apply_termux() {
+  if [ -z "${STYLE_SKIP_PKG:-}" ]; then
+    say "Installing Termux packages: starship eza bat zoxide"
+    for p in starship eza bat zoxide; do
+      pkg install -y "$p" || printf 'warning: could not install %s, skipping it\n' "$p" >&2
+    done
+  fi
+  mkdir -p "$TCFG"
+  cp "$SRC/style-shell.sh" "$TCFG/style.sh"
+  cp "$SRC/style-starship.toml" "$TCFG/starship.toml"
+  add_block "$HOME/.bashrc"
+  # zsh only if you use it (Termux's zsh is a separate package).
+  if [ -f "$HOME/.zshrc" ] || command -v zsh >/dev/null 2>&1; then
+    add_block "$HOME/.zshrc"
+  fi
+  say "Termux shell styled. Open a new Termux session to see it"
+}
+
+undo_termux() {
+  strip_block "$HOME/.bashrc"
+  strip_block "$HOME/.zshrc"
+  rm -f "$TCFG/style.sh" "$TCFG/starship.toml"
+  rmdir "$TCFG" 2>/dev/null || true
+  say "Removed the style block from Termux ~/.bashrc and ~/.zshrc (installed packages are kept)"
+}
+
 reload() {
   if command -v termux-reload-settings >/dev/null 2>&1; then
     termux-reload-settings || true
@@ -107,19 +160,22 @@ what="${1:-all}"
 case "$what" in
   all)
     run_distro apply "prompt tools"
+    apply_termux
     apply_theme
     ;;
   prompt) run_distro apply "prompt" ;;
   tools) run_distro apply "tools" ;;
+  termux) apply_termux ;;
   theme) apply_theme ;;
   undo)
+    undo_termux
     undo_theme
     if command -v proot-distro >/dev/null 2>&1 && distro_installed; then
       run_distro undo ""
     fi
     ;;
   -h | --help | help)
-    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
     ;;
-  *) die "unknown option '$what' (use: all, prompt, tools, theme, undo)" ;;
+  *) die "unknown option '$what' (use: all, prompt, tools, termux, theme, undo)" ;;
 esac

@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
+### Added
+- `claude-termux style termux`: the same starship prompt and `eza`/`bat`/`zoxide` aliases in Termux's own shell, via `pkg`. One marked block in `~/.bashrc`, and in `~/.zshrc` if you use zsh; files in `~/.config/claude-termux/`. `style` (all) now includes it; `style undo` removes it. `lib/style-shell.sh` now detects bash or zsh. Stub-tested only (bash and zsh); not run on a device.
+
+### Changed
+- README: "Make the terminal stylish" and the write-table cover the Termux shell.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
