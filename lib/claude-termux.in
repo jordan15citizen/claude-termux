@@ -13,14 +13,13 @@ claude-termux $VERSION: Claude Code on Termux (proot-distro Debian)
 
 Usage: claude-termux <command> [args]
 
-Commands:
-  here [args]   run Claude Code in the current folder (same as: claude-here [args])
-  doctor        check the install and print the fix for anything wrong
-  update        fetch the newest claude-termux from GitHub ($REPO) and re-run the install
-  install       re-run the installed copy of the installer (CLAUDE_VERSION=..., CLAUDE_FORCE=1 work)
-  uninstall     remove the launchers; removes Debian only if you type yes
-  -v, --version show versions
-  -h, --help    show this help
+Commands:  here, -he [args]  run Claude Code in the current folder (same as: claude-here [args])
+  doctor, -d        check the install and print the fix for anything wrong
+  update, -up       fetch the newest claude-termux from GitHub ($REPO) and re-run the install
+  install, -i       re-run the installed copy of the installer (CLAUDE_VERSION=..., CLAUDE_FORCE=1 work)
+  uninstall, -un    remove the launchers; removes Debian only if you type yes
+  -v, --version     show versions
+  -h, --help        show this help
 
 Also: 'claude' runs Claude Code inside Debian; 'claude --help' is Claude's own help.
 USAGE
@@ -42,20 +41,20 @@ case "$cmd" in
     pin=$(sed -n 's/^CLAUDE_VERSION=//p' "$CONF" 2>/dev/null | head -n 1)
     printf 'Claude Code setting: %s (from %s)\n' "${pin:-unknown}" "$CONF"
     ;;
-  here) exec "@PREFIX@/bin/claude-here" "$@" ;;
-  doctor)
+  here | -he) exec "@PREFIX@/bin/claude-here" "$@" ;;
+  doctor | -d)
     need_share doctor.sh
     exec sh "$SHARE/doctor.sh" "$@"
     ;;
-  uninstall)
+  uninstall | -un)
     need_share uninstall.sh
     exec sh "$SHARE/uninstall.sh" "$@"
     ;;
-  install)
+  install | -i)
     need_share install.sh
     exec sh "$SHARE/install.sh" "$@"
     ;;
-  update)
+  update | -up)
     tmp=$(mktemp "${TMPDIR:-@PREFIX@/tmp}/claude-termux-update.XXXXXX") || exit 1
     trap 'rm -f "$tmp"' EXIT INT TERM HUP
     ref="${CLAUDE_TERMUX_REF:-main}"
