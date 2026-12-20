@@ -63,18 +63,19 @@ It is safe to re-run. It does not collect telemetry, and it never asks for or pr
 Once installed, you do not need the one-liners or a checkout any more:
 
 ```sh
-claude-termux              # menu: pick a task from a dialog menu (same as `claude-termux menu`, `-m`)
+claude-termux              # menu: pick a task from a dialog menu (same as `claude-termux menu`, short `m`)
 claude-termux --help       # commands
+claude-termux --changelog  # what changed in each release (scrollable)
 claude-termux --version    # claude-termux version and the Claude Code setting
-claude-termux doctor       # diagnose, prints the exact fix per failure
-claude-termux device       # -dv: phone summary (Android, chip, RAM, storage, network) and a smoothness check, read-only
-claude-termux fix          # -f: run doctor, re-run the installer if it finds a problem, check again
-claude-termux new-version  # -nv: newest Claude Code on npm vs your pin (read-only)
-claude-termux style        # -st: prettier terminal (prompt, tools, theme; see below), `style undo` reverses it
-claude-termux update       # fetch the newest install.sh from GitHub and re-run it
-claude-termux install      # re-run the stored installer (CLAUDE_VERSION=latest, CLAUDE_FORCE=1 work)
-claude-termux uninstall    # removes the launchers; removes Debian only after you type yes
-claude-termux here         # same as claude-here
+claude-termux doctor       # short: d. diagnose, prints the exact fix per failure
+claude-termux device       # short: dv. phone summary (Android, chip, RAM, storage, network) and a smoothness check, read-only
+claude-termux fix          # short: f. run doctor, re-run the installer if it finds a problem, check again
+claude-termux new-version  # short: nv. newest Claude Code on npm vs your pin (read-only)
+claude-termux style        # short: st. prettier terminal (prompt, tools, theme; see below), `style undo` reverses it
+claude-termux update       # short: up. fetch the newest install.sh from GitHub and re-run it
+claude-termux install      # short: i. re-run the stored installer (CLAUDE_VERSION=latest, CLAUDE_FORCE=1 work)
+claude-termux uninstall    # short: un. removes the launchers; removes Debian only after you type yes
+claude-termux here         # short: he. same as claude-here
 ```
 
 `claude-here -h/--help/-v/--version` (alone) shows the `claude-termux` help/version; use `claude --help` for Claude Code's own. `update` downloads `install.sh` from this repo's GitHub (`main`, or `CLAUDE_TERMUX_REF=<tag>`) to a temp file and runs it, the same thing as the install one-liner. The scripts `./doctor.sh` and `./uninstall.sh` in a checkout do the same as `doctor` and `uninstall`.

@@ -46,7 +46,8 @@ while pin=$(sed -n 's/^CLAUDE_VERSION=//p' "$CONF" 2>/dev/null | head -n 1) &&
     5 "Prettier terminal" \
     6 "Is there a newer Claude Code?" \
     7 "Update claude-termux" \
-    8 "Uninstall"); do
+    8 "Uninstall" \
+    9 "What's new"); do
   case "$a" in
     1) run here ;;
     2) run doctor ;;
@@ -65,6 +66,7 @@ while pin=$(sed -n 's/^CLAUDE_VERSION=//p' "$CONF" 2>/dev/null | head -n 1) &&
       "$CT" uninstall
       exit 0
       ;;
+    9) run --changelog ;;
   esac
 done
 clear

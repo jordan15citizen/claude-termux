@@ -10,6 +10,7 @@ claude-termux is a small open-source installer for Claude Code on Android (Termu
 - `lib/claude-here.in`, `lib/claude-termux.in`: templates `install.sh` fills with sed (`@PREFIX@` etc.) into `$PREFIX/bin`. All launchers carry the marker `claude-termux launcher`, which doctor/uninstall look for. `install.sh` also copies the scripts to `$PREFIX/share/claude-termux/`.
 - `style.sh` (Termux side, also styles Termux's own bash/zsh via `pkg`) and `lib/style-distro.sh` (inside Debian), with assets `lib/style-shell.sh`, `lib/style-starship.toml`, `lib/style-colors-catppuccin-mocha.properties`: the opt-in `claude-termux style` feature. Config/package changes only, one marked block in Debian's `~/.bashrc`, reversible by `style undo`. The shell aliases must stay skipped when `CLAUDECODE` is set.
 - `lib/menu.sh`: `dialog` menu behind `claude-termux menu` and plain `claude-termux` on a tty. It only calls the launcher's own commands; keep it free of logic that belongs in them. `update` and `uninstall` exit the menu afterwards because they rewrite or remove the running files.
+- CLI naming: commands are plain words with dashless short forms (`up`, `dv`); dashes are only for flags (`--help`, `--version`, `--changelog`). Keep it that way.
 - `doctor.sh`, `uninstall.sh`: diagnostics and removal. Both are standalone, so a constant like the rootfs path is duplicated on purpose.
 
 ## Hard rules (from the maintainer)

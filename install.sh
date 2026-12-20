@@ -12,7 +12,7 @@
 set -eu
 
 # Installer version (semver). Keep in step with the VERSION file and CHANGELOG.md.
-CLAUDE_TERMUX_VERSION="0.6.0"
+CLAUDE_TERMUX_VERSION="0.6.5"
 
 # Pinned because Claude Code >= 2.1.347 bundles Bun 1.5.0, which panics on
 # arm64 under PRoot (oven-sh/bun#50912, anthropics/claude-code#117449).
@@ -184,7 +184,7 @@ done
 # Keep a copy of the scripts so `claude-termux doctor|install|uninstall` work offline.
 if [ "$SRC" != "$SHARE" ]; then
   mkdir -p "$SHARE/lib" "$SHARE/patches"
-  for f in install.sh doctor.sh device.sh uninstall.sh style.sh VERSION; do
+  for f in install.sh doctor.sh device.sh uninstall.sh style.sh VERSION CHANGELOG.md; do
     [ -f "$SRC/$f" ] && cp "$SRC/$f" "$SHARE/$f"
   done
   cp "$SRC"/lib/* "$SHARE/lib/"

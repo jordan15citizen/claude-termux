@@ -4,6 +4,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-20
+
+### Added
+- `claude-termux --changelog`: shows the changelog (in `less` when there is one and you are on a terminal, else plain). `install.sh` now copies `CHANGELOG.md` next to the other installed files. Also a "What's new" entry in the menu. Stub-tested only; not run on a device.
+
+### Changed
+- Dashes are for flags only. Commands are plain words, and the short forms lost their dash: `m`, `he`, `d`, `dv`, `f`, `nv`, `st`, `up`, `i`, `un`. The old dashed forms (`-up`, `-dv`, ...) no longer work; `-h`, `--help`, `-v` and `--version` are unchanged. Run `claude-termux update` (or `up`) to get this; the installed command is replaced by the installer.
+- `--help` lists commands and flags separately.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added
