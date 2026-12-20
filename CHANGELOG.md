@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
+### Changed
+- The menu uses `gum` instead of `dialog`, which looked bad on a phone. `install.sh` installs `gum` with `pkg` (the maintainer approved it as small enough for a Redmi Note 9), `doctor` warns if it is missing, and `uninstall.sh` removes it. `uninstall.sh` also removes a leftover `dialog` from 0.6.x installs; the old `dialog` stays installed until then. Pick with the arrow keys and Enter; there is a Quit entry for phones without an Esc key. Stub-tested only; `gum` itself was not run, not on this host and not on a device.
+
 ## [0.6.5] - 2026-12-20
 
 ### Added

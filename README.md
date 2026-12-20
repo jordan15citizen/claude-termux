@@ -63,7 +63,7 @@ It is safe to re-run. It does not collect telemetry, and it never asks for or pr
 Once installed, you do not need the one-liners or a checkout any more:
 
 ```sh
-claude-termux              # menu: pick a task from a dialog menu (same as `claude-termux menu`, short `m`)
+claude-termux              # menu: pick a task from a gum menu (same as `claude-termux menu`, short `m`)
 claude-termux --help       # commands
 claude-termux --changelog  # what changed in each release (scrollable)
 claude-termux --version    # claude-termux version and the Claude Code setting
@@ -119,7 +119,7 @@ claude-termux style undo     # take it all back
 | Termux `$PREFIX/bin/claude-here`, `$PREFIX/bin/claude-termux` | the folder-binding launcher and the management command | yes |
 | Termux `$PREFIX/share/claude-termux/` | a copy of the install, doctor and uninstall scripts | yes |
 | Termux `$PREFIX/etc/claude-termux.conf` | the recorded pin | yes |
-| Termux packages | `proot-distro` and its dependencies, and `dialog` (a small menu library), via `pkg install` | `dialog`: yes. `proot-distro`: only if you type `yes` after Debian is removed |
+| Termux packages | `proot-distro` and its dependencies, and `gum` (the menu), via `pkg install` | `gum`: yes. `proot-distro`: only if you type `yes` after Debian is removed |
 | `$PREFIX/var/lib/proot-distro/.../debian` | the Debian rootfs | only if you type `yes` |
 | Inside Debian: packages | `curl ca-certificates git ripgrep` plus their dependencies, via `apt-get install` | with the rootfs |
 | Only after `claude-termux style`: Termux `~/.termux/colors.properties` | Catppuccin Mocha colours (an existing file is backed up) | yes, and the backup is restored |

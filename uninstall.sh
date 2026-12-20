@@ -2,7 +2,7 @@
 # claude-termux uninstaller. Removes the launcher and state file.
 # Removes the Debian rootfs ONLY after you type "yes" (it also deletes everything
 # else you stored inside that Debian, including Claude Code login/config).
-# Also removes the Termux packages the installer added: dialog always, proot-distro
+# Also removes the Termux packages the installer added: gum (and dialog, from 0.6.x) always, proot-distro
 # only after Debian is gone and you type "yes".
 set -eu
 
@@ -114,6 +114,8 @@ if [ "$REMOVE_PD" = 1 ] && command -v proot-distro >/dev/null 2>&1; then
   fi
 fi
 
-if command -v dialog >/dev/null 2>&1; then
-  pkg uninstall -y dialog || printf 'Could not remove dialog. Run: pkg uninstall dialog\n'
-fi
+for p in gum dialog; do
+  if command -v "$p" >/dev/null 2>&1; then
+    pkg uninstall -y "$p" || printf 'Could not remove %s. Run: pkg uninstall %s\n' "$p" "$p"
+  fi
+done

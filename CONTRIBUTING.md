@@ -1,6 +1,6 @@
 # Contributing
 
-Small, focused patches are welcome. This project stays small on purpose: POSIX `sh`, no dependencies beyond what Termux ships plus proot-distro and `dialog` (for the menu), no telemetry, and no remote scripts other than the official `https://claude.ai/install.sh`.
+Small, focused patches are welcome. This project stays small on purpose: POSIX `sh`, no dependencies beyond what Termux ships plus proot-distro and `gum` (for the menu), no telemetry, and no remote scripts other than the official `https://claude.ai/install.sh`.
 
 ## One fix per PR
 
