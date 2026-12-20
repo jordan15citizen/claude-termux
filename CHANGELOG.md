@@ -4,6 +4,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
+### Added
+- `claude-termux device` (`-dv`, also `./device.sh`): read-only phone summary (model, Android/ROM, chip, cores, RAM, free storage, Termux and proot-distro versions) plus checks for low RAM/storage/cores, Android's background-process killer, aggressive OEMs, `claude --version` start time inside Debian, and latency to claude.ai and api.anthropic.com (`CLAUDE_TERMUX_NET_TEST=0` skips the network part). Ends with a verdict. The thresholds are rules of thumb. Stub-tested only; not run on a device. `install.sh` now copies `device.sh` into the installed share directory.
+
+### Changed
+- Removed section banners and numbered step comments from `install.sh`, `doctor.sh` and `device.sh`. No behaviour change.
+
+Not run on a device: shellcheck has still never run.
+
 ## [0.4.1] - 2026-12-19
 
 ### Changed

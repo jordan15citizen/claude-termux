@@ -38,7 +38,6 @@ bad() {
 }
 warn() { printf '[%swarn%s] %s\n' "$C_WARN" "$C_OFF" "$*"; }
 
-# 1. Termux
 case "$PREFIX" in
   *com.termux*) ok "running in Termux" ;;
   *)
@@ -48,14 +47,12 @@ case "$PREFIX" in
     ;;
 esac
 
-# 2. arch
 arch=$(uname -m)
 case "$arch" in
   aarch64 | arm64) ok "architecture $arch" ;;
   *) bad "unsupported architecture '$arch'" "only aarch64 devices are supported" ;;
 esac
 
-# 3. proot-distro
 if command -v proot-distro >/dev/null 2>&1; then
   ok "proot-distro installed"
   HAVE_PD=1
@@ -64,7 +61,6 @@ else
   HAVE_PD=0
 fi
 
-# 4. Debian
 if [ "$HAVE_PD" -eq 1 ] && distro_installed; then
   ok "Debian installed"
   HAVE_DEB=1
@@ -73,7 +69,6 @@ else
   HAVE_DEB=0
 fi
 
-# 5. claude binary
 # Ask the container itself, so this works with any proot-distro storage layout.
 if [ "$HAVE_DEB" -eq 1 ] && proot-distro login "$DISTRO" -- test -x /root/.local/bin/claude </dev/null >/dev/null 2>&1; then
   ok "claude binary present in Debian"
@@ -83,7 +78,6 @@ else
   HAVE_BIN=0
 fi
 
-# 6. claude --version
 INSTALLED=""
 if [ "$HAVE_BIN" -eq 1 ] && [ "$HAVE_PD" -eq 1 ]; then
   out=$(proot-distro login "$DISTRO" --shared-tmp -- env DISABLE_AUTOUPDATER=1 /root/.local/bin/claude --version </dev/null 2>&1)
@@ -100,7 +94,6 @@ if [ "$HAVE_BIN" -eq 1 ] && [ "$HAVE_PD" -eq 1 ]; then
   fi
 fi
 
-# 7. pinned vs installed
 PINNED=""
 if [ -f "$CONF" ]; then
   PINNED=$(sed -n 's/^CLAUDE_VERSION=//p' "$CONF" | head -n 1)
@@ -122,7 +115,6 @@ else
   esac
 fi
 
-# 8. launcher
 if [ -x "$LAUNCHER" ] && grep -q 'claude-termux launcher' "$LAUNCHER" 2>/dev/null; then
   ok "launcher present: $LAUNCHER"
   case "$PINNED" in
@@ -139,7 +131,7 @@ else
   bad "launcher missing or not ours ($LAUNCHER)" "re-run ./install.sh"
 fi
 
-# 9. extra commands (warn only: installs from before 0.2 do not have them)
+# extra commands (warn only: installs from before 0.2 do not have them)
 if [ -x "$PREFIX/bin/claude-termux" ] && [ -x "$PREFIX/bin/claude-here" ]; then
   ok "claude-termux and claude-here present"
 else

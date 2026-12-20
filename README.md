@@ -66,6 +66,7 @@ Once installed, you do not need the one-liners or a checkout any more:
 claude-termux --help       # commands
 claude-termux --version    # claude-termux version and the Claude Code setting
 claude-termux doctor       # diagnose, prints the exact fix per failure
+claude-termux device       # -dv: phone summary (Android, chip, RAM, storage, network) and a smoothness check, read-only
 claude-termux fix          # -f: run doctor, re-run the installer if it finds a problem, check again
 claude-termux new-version  # -nv: newest Claude Code on npm vs your pin (read-only)
 claude-termux style        # -st: prettier terminal (prompt, tools, theme; see below), `style undo` reverses it
@@ -177,7 +178,7 @@ Run plain `claude` for the old behaviour (Debian only). `claude-here` is regener
 
 | Device | Android / ROM | Termux | Claude Code | Result |
 | --- | --- | --- | --- | --- |
-| Redmi Note 15 5G (8 GB) | HyperOS | _version?_ | 2.1.346 | `install.sh` (piped one-liner) completed on a phone that already had proot-distro, Debian 13 (trixie) and Claude Code 2.1.346 from the manual steps (author's output, 2026-12-18). `doctor.sh` (piped from GitHub) then passed all checks on the same phone, and the author reports the Claude Code TUI starts through the generated launcher (2.1.346, no Bun panic). Not yet run on device: a fresh install, `uninstall.sh`; long sessions untested. |
+| Redmi Note 15 5G (8 GB RAM / 256 GB) | HyperOS | _version?_ | 2.1.346 | `install.sh` (piped one-liner) completed on a phone that already had proot-distro, Debian 13 (trixie) and Claude Code 2.1.346 from the manual steps (author's output, 2026-12-18). `doctor.sh` (piped from GitHub) then passed all checks on the same phone, and the author reports the Claude Code TUI starts through the generated launcher (2.1.346, no Bun panic). Author reports (2026-12-20, their word, no log) that Claude Code runs smoothly on this phone (8 GB RAM / 256 GB storage). `claude-termux device` has not been run on it yet. Not yet run on device: a fresh install, `uninstall.sh`; long sessions untested. |
 | Redmi Note 9 | _Android version?_ | _version?_ | 2.1.346 | Fresh Termux: `install.sh` (piped one-liner) installed proot-distro and a fresh Debian 13, then the Claude step; `doctor.sh` passed all checks (author's output, 2026-12-19). The author reports it worked; the install log was cut off, so the official Claude installer's output was not captured. Not yet run: `uninstall.sh`, long sessions. |
 | _add yours_ | | | | |
 

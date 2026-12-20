@@ -12,7 +12,7 @@
 set -eu
 
 # Installer version (semver). Keep in step with the VERSION file and CHANGELOG.md.
-CLAUDE_TERMUX_VERSION="0.4.1"
+CLAUDE_TERMUX_VERSION="0.5.0"
 
 # Pinned because Claude Code >= 2.1.347 bundles Bun 1.5.0, which panics on
 # arm64 under PRoot (oven-sh/bun#50912, anthropics/claude-code#117449).
@@ -44,7 +44,6 @@ die() {
   exit 1
 }
 
-# ---- preflight --------------------------------------------------------------
 case "$PREFIX" in
   *com.termux*) ;;
   *) die "this must run inside Termux (\$PREFIX does not contain com.termux). Install Termux from F-Droid or GitHub, not the Play Store." ;;
@@ -82,7 +81,6 @@ distro_installed() {
 LAUNCHER="$PREFIX/bin/claude"
 CONF="$PREFIX/etc/claude-termux.conf"
 
-# ---- payload (lib/ and patches/) -------------------------------------------
 WORK=$(mktemp -d "${TMPDIR:-$PREFIX/tmp}/claude-termux.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT INT TERM HUP
 
@@ -113,7 +111,6 @@ if [ -d "$SRC/patches" ]; then
   done
 fi
 
-# ---- proot-distro + Debian ---------------------------------------------------
 if command -v proot-distro >/dev/null 2>&1; then
   step "proot-distro already installed"
 else
@@ -129,7 +126,6 @@ else
     die "could not install $DISTRO. If it says the container exists or is incomplete, check 'proot-distro list' and, only if it is broken, 'proot-distro remove $DISTRO' then re-run."
 fi
 
-# ---- in-distro setup ---------------------------------------------------------
 step "Setting up Claude Code inside Debian (version: $CLAUDE_VERSION)"
 # Bound onto /mnt, which already exists in the rootfs. stdin is /dev/null so a
 # piped install does not make proot-distro try to bind /proc/self/fd/0.
@@ -137,7 +133,6 @@ proot-distro login "$DISTRO" --bind "$STAGE:/mnt" -- \
   env CLAUDE_VERSION="$CLAUDE_VERSION" CLAUDE_FORCE="${CLAUDE_FORCE:-}" \
   sh /mnt/distro-setup.sh </dev/null || die "in-distro setup failed (see output above). Run ./doctor.sh for diagnostics."
 
-# ---- launcher + state --------------------------------------------------------
 step "Writing launcher $LAUNCHER"
 if { [ -e "$LAUNCHER" ] || [ -L "$LAUNCHER" ]; } && ! grep -q 'claude-termux launcher' "$LAUNCHER" 2>/dev/null; then
   bak="$LAUNCHER.bak"
@@ -182,7 +177,7 @@ done
 # Keep a copy of the scripts so `claude-termux doctor|install|uninstall` work offline.
 if [ "$SRC" != "$SHARE" ]; then
   mkdir -p "$SHARE/lib" "$SHARE/patches"
-  for f in install.sh doctor.sh uninstall.sh style.sh VERSION; do
+  for f in install.sh doctor.sh device.sh uninstall.sh style.sh VERSION; do
     [ -f "$SRC/$f" ] && cp "$SRC/$f" "$SHARE/$f"
   done
   cp "$SRC"/lib/* "$SHARE/lib/"
@@ -194,7 +189,6 @@ fi
 mkdir -p "$(dirname "$CONF")"
 printf 'CLAUDE_VERSION=%s\nDISTRO=%s\nCLAUDE_TERMUX_VERSION=%s\n' "$CLAUDE_VERSION" "$DISTRO" "$CLAUDE_TERMUX_VERSION" >"$CONF"
 
-# ---- summary -----------------------------------------------------------------
 msg ""
 printf '%sDone.%s\n' "$C_OK" "$C_OFF"
 msg "  claude-termux : $CLAUDE_TERMUX_VERSION"
