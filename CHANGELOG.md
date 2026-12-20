@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-20
+
+### Fixed
+- `claude-termux device` reported "proot-distro not installed" on a phone where it is installed: `proot-distro --version` is not a working query. It now reads the version with `dpkg-query` and falls back to "installed". Stub-tested only; not re-run on a device.
+
+### Changed
+- `device`: the closing line no longer says it has never run on a real device (first real run: 2026-12-20, author's pasted output, all checks ok).
+
 ## [0.5.1] - 2026-12-20
 
 ### Fixed

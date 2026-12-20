@@ -79,7 +79,8 @@ ram_avail=$(meminfo_mb MemAvailable)
 swap_total=$(meminfo_mb SwapTotal)
 free_mb=$(df -Pk "$PREFIX" 2>/dev/null | awk 'NR == 2 { printf "%d", $4 / 1024 }')
 rootfs_mb=$(du -sm "${PD_BASE:-$PREFIX/var/lib/proot-distro}" 2>/dev/null | awk '{ print $1 }')
-pd_ver=$(proot-distro --version 2>/dev/null | head -n 1)
+pd_ver=$(dpkg-query -W -f='${Version}' proot-distro 2>/dev/null)
+[ -z "$pd_ver" ] && command -v proot-distro >/dev/null 2>&1 && pd_ver=installed
 
 head_ "Device"
 row Phone "${brand:-?} ${model:-?}"
@@ -172,5 +173,5 @@ elif [ "$WARNS" -le 2 ]; then
 else
   printf 'Expect rough edges: %s warnings above.\n' "$WARNS"
 fi
-printf '(Thresholds are rules of thumb and unverified; this has not been run on a real device yet.)\n'
+printf '(Thresholds are rules of thumb and unverified; tune them from more devices.)\n'
 exit 0
