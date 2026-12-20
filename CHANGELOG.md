@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-20
+
+### Added
+- `claude-termux menu` (`-m`, and plain `claude-termux` on a terminal): pick a task from a `dialog` menu (arrow keys, or tap the number) instead of remembering commands: start Claude Code here, check install, check phone, fix, prettier terminal (submenu), newer Claude Code, update, uninstall. `install.sh` now installs the small `dialog` package with `pkg` (new dependency, approved by the maintainer) and `doctor` warns if it is missing. `uninstall.sh` removes `dialog`, and asks (type `yes`) before removing the `proot-distro` package once Debian is gone or was never there; it keeps proot-distro while Debian stays. Plain POSIX sh in `lib/menu.sh`; every entry just runs the matching `claude-termux` command. Piped or non-terminal use still prints the help. Stub-tested only; not run on a device.
+
 ## [0.5.2] - 2026-12-20
 
 ### Fixed

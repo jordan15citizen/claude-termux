@@ -9,6 +9,7 @@ claude-termux is a small open-source installer for Claude Code on Android (Termu
 - `patches/NN-name.sh`: contributed fixes (empty for now). See CONTRIBUTING.md.
 - `lib/claude-here.in`, `lib/claude-termux.in`: templates `install.sh` fills with sed (`@PREFIX@` etc.) into `$PREFIX/bin`. All launchers carry the marker `claude-termux launcher`, which doctor/uninstall look for. `install.sh` also copies the scripts to `$PREFIX/share/claude-termux/`.
 - `style.sh` (Termux side, also styles Termux's own bash/zsh via `pkg`) and `lib/style-distro.sh` (inside Debian), with assets `lib/style-shell.sh`, `lib/style-starship.toml`, `lib/style-colors-catppuccin-mocha.properties`: the opt-in `claude-termux style` feature. Config/package changes only, one marked block in Debian's `~/.bashrc`, reversible by `style undo`. The shell aliases must stay skipped when `CLAUDECODE` is set.
+- `lib/menu.sh`: `dialog` menu behind `claude-termux menu` and plain `claude-termux` on a tty. It only calls the launcher's own commands; keep it free of logic that belongs in them. `update` and `uninstall` exit the menu afterwards because they rewrite or remove the running files.
 - `doctor.sh`, `uninstall.sh`: diagnostics and removal. Both are standalone, so a constant like the rootfs path is duplicated on purpose.
 
 ## Hard rules (from the maintainer)
@@ -16,7 +17,7 @@ claude-termux is a small open-source installer for Claude Code on Android (Termu
 1. **Ask before publishing.** Do not create a GitHub repo, push, open a PR, or publish anything without the user's explicit yes in this session. Local commits are fine only when asked.
 2. **Only claim what was tested.** Label anything not run on a real Termux device as unverified, in docs and in your replies. Current status: logic tested with stubs only; the scripts have never run on a device, and shellcheck has never run (binary download was blocked).
 3. **No telemetry.** The only remote script we execute is `https://claude.ai/install.sh`, and the README explains that `curl | bash`. No other fetch-and-run.
-4. **No dependencies** beyond what Termux ships plus proot-distro.
+4. **Few dependencies, all tiny.** Beyond what Termux ships: proot-distro, and `dialog` for the menu (the maintainer approved it 2026-12-20: small enough for a Redmi Note 9). Ask before adding anything else.
 5. **Never print, log or ask for credentials.** `gh` stores its token in plain text in `~/.config/gh/hosts.yml`; never `cat` it or commit it.
 6. **Do not use the user's real email.** Commits use the GitHub noreply address, configured locally in this repo (`git config user.email`). Do not put any email address in files.
 7. **Keep it small.** One fix per change, POSIX sh only (no bashisms, no `local`, no `[[ ]]`), idempotent, shellcheck-clean.

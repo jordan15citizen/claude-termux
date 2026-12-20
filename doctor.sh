@@ -138,6 +138,12 @@ else
   warn "claude-termux / claude-here missing; re-run the install one-liner to get them"
 fi
 
+if command -v dialog >/dev/null 2>&1; then
+  ok "dialog present (claude-termux menu)"
+else
+  warn "dialog missing, so the menu will not open; run: pkg install dialog"
+fi
+
 printf '\n'
 if [ "$FAILS" -eq 0 ]; then
   printf '%sAll checks passed.%s\n' "$C_OK" "$C_OFF"

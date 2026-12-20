@@ -12,7 +12,7 @@
 set -eu
 
 # Installer version (semver). Keep in step with the VERSION file and CHANGELOG.md.
-CLAUDE_TERMUX_VERSION="0.5.2"
+CLAUDE_TERMUX_VERSION="0.6.0"
 
 # Pinned because Claude Code >= 2.1.347 bundles Bun 1.5.0, which panics on
 # arm64 under PRoot (oven-sh/bun#50912, anthropics/claude-code#117449).
@@ -116,6 +116,13 @@ if command -v proot-distro >/dev/null 2>&1; then
 else
   step "Installing proot-distro"
   pkg install -y proot-distro || die "could not install proot-distro (try: pkg update)"
+fi
+
+if command -v dialog >/dev/null 2>&1; then
+  step "dialog already installed"
+else
+  step "Installing dialog (for the claude-termux menu)"
+  pkg install -y dialog || die "could not install dialog (try: pkg update)"
 fi
 
 if distro_installed; then

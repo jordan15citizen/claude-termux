@@ -2,7 +2,8 @@
 # claude-termux uninstaller. Removes the launcher and state file.
 # Removes the Debian rootfs ONLY after you type "yes" (it also deletes everything
 # else you stored inside that Debian, including Claude Code login/config).
-# proot-distro itself is left installed.
+# Also removes the Termux packages the installer added: dialog always, proot-distro
+# only after Debian is gone and you type "yes".
 set -eu
 
 PREFIX="${PREFIX:-}"
@@ -73,6 +74,7 @@ if [ -e "$CONF" ]; then
   printf 'Removed %s\n' "$CONF"
 fi
 
+REMOVE_PD=0
 if command -v proot-distro >/dev/null 2>&1 && distro_installed; then
   printf '\nThe Debian container "%s" still exists.\n' "$DISTRO"
   printf 'Removing it deletes EVERYTHING inside it (Claude Code, its login, any files you kept there).\n'
@@ -87,9 +89,31 @@ if command -v proot-distro >/dev/null 2>&1 && distro_installed; then
   if [ "$answer" = "yes" ]; then
     proot-distro remove "$DISTRO"
     printf 'Removed Debian.\n'
+    REMOVE_PD=1
   else
     printf 'Kept Debian. Remove later with: proot-distro remove %s\n' "$DISTRO"
   fi
 else
-  printf 'No Debian container found; nothing else to remove.\n'
+  printf 'No Debian container found.\n'
+  REMOVE_PD=1
+fi
+
+if [ "$REMOVE_PD" = 1 ] && command -v proot-distro >/dev/null 2>&1; then
+  printf '\nproot-distro is no longer needed by claude-termux. If you use it for other distros, keep it.\n'
+  printf 'Type "yes" to remove the proot-distro package, anything else to keep it: '
+  answer=""
+  if (: </dev/tty) 2>/dev/null; then
+    read -r answer </dev/tty || answer=""
+  else
+    read -r answer || answer=""
+  fi
+  if [ "$answer" = "yes" ]; then
+    pkg uninstall -y proot-distro || printf 'Could not remove proot-distro. Run: pkg uninstall proot-distro\n'
+  else
+    printf 'Kept proot-distro. Remove later with: pkg uninstall proot-distro\n'
+  fi
+fi
+
+if command -v dialog >/dev/null 2>&1; then
+  pkg uninstall -y dialog || printf 'Could not remove dialog. Run: pkg uninstall dialog\n'
 fi
