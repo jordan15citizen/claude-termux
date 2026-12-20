@@ -104,6 +104,8 @@ case "$cmd" in
       exit 1
     }
     CLAUDE_TERMUX_REPO="$REPO" CLAUDE_TERMUX_REF="$ref" sh "$tmp" "$@"
+    # the installer rewrites this file; exit before sh reads on from the old offset
+    exit $?
     ;;
   *)
     printf 'claude-termux: unknown command "%s"\n\n' "$cmd" >&2

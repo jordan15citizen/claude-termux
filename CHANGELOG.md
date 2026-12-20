@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-20
+
+### Fixed
+- `claude-termux update` printed `Syntax error: Unterminated quoted string` after a successful install: the installer rewrites the launcher while the old copy is still running, and sh read on from the old offset in the new file. `update` now exits right after the installer returns. The error only appears when updating from a version older than 0.5.1, once; the install itself completed. Stub-tested only; not run on a device.
+
 ## [0.5.0] - 2026-12-20
 
 ### Added
