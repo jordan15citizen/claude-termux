@@ -4,6 +4,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-22
+
+### Changed
+- claude-termux is now written in Python, with only the standard library. Current proot-distro is written in Python too, so this adds no package; if Python is missing, `install.sh` installs it together with proot-distro. The commands, the menu and the output stay the same. `install.sh` and `doctor.sh` are still `sh` and run with the same one-liners, and so are the `claude` and `claude-here` launchers. Installing it over 0.10.0 worked on a Redmi Note 15 5G; the other commands are tested with a fake Termux and Debian only.
+- `device.sh`, `clean.sh`, `style.sh` and `uninstall.sh` are gone from the checkout. Use `claude-termux <command>`, or `python3 claude_termux <command>` in a checkout.
+- `test.sh` is now `test.py`. It also tests the menu, `device`, `fix`, a full uninstall, a failed download and commands that are not ours, runs its groups at the same time, and ends with the time it took. shellcheck ran for the first time and found nothing.
+
+### Fixed
+- `device` could show too few cores, because Android sometimes gives Termux only some of them.
+- Lines with `—`, `✻` or other special characters were wrapped too early.
+
 ## [0.10.0] - 2026-12-22
 
 ### Added

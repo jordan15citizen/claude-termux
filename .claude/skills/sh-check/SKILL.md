@@ -1,11 +1,11 @@
 ---
 name: sh-check
-description: Verify shell changes in claude-termux (POSIX sh, syntax under sh and dash, bashism scan, stub-based test setup). Use after editing any .sh or .in file, before reporting a change done.
+description: Verify changes to claude-termux, Python and sh (tests in a fake Termux, sh syntax, bashism scan). Use after editing any .py, .sh or .in file, before reporting a change done.
 ---
 
-1. Syntax: `for f in install.sh doctor.sh device.sh clean.sh uninstall.sh style.sh lib/*.sh patches/*.sh; do [ -f "$f" ] && sh -n "$f" && dash -n "$f" || echo "FAIL $f"; done`
-2. Templates: `lib/*.in` contain `@PREFIX@` placeholders; fill with sed (see install.sh) into the scratchpad, then `dash -n` the result.
-3. Bashisms (must print nothing): `grep -nE '\[\[|\blocal\b|\bsource\b|<<<|\$\{[A-Za-z_]+/|==|function ' install.sh doctor.sh device.sh clean.sh uninstall.sh style.sh lib/*.sh lib/*.in`
-4. shellcheck if present: `shellcheck -s sh <files>`. If absent, say it was not run.
-5. Behaviour: put stub `getprop`, `proot-distro`, `curl`, `apt-get`, `pkg` in a scratchpad dir on PATH; set `PREFIX=<scratch>/com.termux` and `PD_BASE=<scratch>`; run under `dash`. Never run install.sh or apt against the host.
-6. Report as "stub-tested only, not run on a device" unless the maintainer pasted real device output.
+1. `python3 test.py`: everything has to pass; on a failure read `logs/error.log`. It also checks the syntax of all files, and runs shellcheck if there is one. If there is none, say it was not run.
+2. Bashisms (must print nothing): `grep -nE '\[\[|\blocal [a-z]|\bsource\b|<<<|\$\{[A-Za-z_]+/|==|function ' install.sh doctor.sh claude_termux/files/claude-here.in patches/*.sh`
+3. Only the standard library: `grep -hE '^ *(import|from) ' claude_termux/*.py | sort -u`
+4. Output or menu changed: look at it in a pseudo-terminal at 40 and 80 columns.
+5. Never run install.sh or apt against the host.
+6. Report as "stub-tested only, not run on a device" unless the maintainer pasted real device output or it is in `logs/`.

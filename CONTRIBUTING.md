@@ -1,6 +1,6 @@
 # Contributing
 
-Small, focused patches are welcome. This project stays small on purpose: POSIX `sh`, no dependencies beyond what Termux ships plus proot-distro, no telemetry, and no remote scripts other than the official `https://claude.ai/install.sh`.
+Small, focused patches are welcome. This project stays small on purpose: Python with only its standard library (`sh` where there may be no Python yet), no dependencies beyond what Termux ships plus proot-distro, no telemetry, and no remote scripts other than the official `https://claude.ai/install.sh`.
 
 ## One fix per PR
 
@@ -56,12 +56,12 @@ fi
 printf '==> patch NN-name: applied\n'
 ```
 
-Changes to `install.sh`, `doctor.sh` or `uninstall.sh` follow the same rules. If you add a failure mode, make `doctor.sh` detect it and print the exact fix.
+Changes to the program in `claude_termux/` follow the same rules. If you add a failure mode, make `claude_termux/doctor.py` detect it and print the exact fix.
 
 ## Checks to run before opening a PR
 
 ```sh
-sh test.sh
+python3 test.py
 ```
 
 It runs every command in a temporary folder with fake `pkg`, `apt-get`, `curl` and `proot-distro`, so it is safe on any machine and leaves your install alone. In Termux it also checks your real install, read-only. It writes `logs/test.log` (everything), `logs/error.log` (failed checks only) and, in Termux, `logs/device.log` (phone and install). Attach them to a bug report or PR; they contain your phone model and folder paths, no logins. It runs shellcheck too if you have it (`pkg install shellcheck`).
@@ -70,4 +70,4 @@ If you could not run it on a device, say so in the PR.
 
 ## Updating the pin
 
-Changing `DEFAULT_VERSION` in `install.sh` needs links to the evidence (release notes or the Bun/Claude Code issues) and a device you tested on. Update the "Why the version is pinned" section of the README in the same PR.
+Changing `DEFAULT_VERSION` in `claude_termux/install.py` needs links to the evidence (release notes or the Bun/Claude Code issues) and a device you tested on. Update the "Why the version is pinned" section of the README in the same PR.

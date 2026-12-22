@@ -10,7 +10,7 @@ One-command installer for [Claude Code](https://claude.com/claude-code) on Andro
 - 📂 `cd` into any folder, type `claude-here`, and Claude works on *that* folder. No `--bind` incantations to memorise.
 - ✅ Runs on two real phones (see [Tested on](#tested-on)). Not three. We are honest about it.
 
-> **Status: works on two real phones.** The author runs 0.9.2 on a Redmi Note 15 5G, and a fresh install worked on a Redmi Note 9. See [Testing status](#testing-status) for what has not been tried yet.
+> **Status: works on two real phones.** The author runs 0.10.0 on a Redmi Note 15 5G, and a fresh install worked on a Redmi Note 9. See [Testing status](#testing-status) for what has not been tried yet.
 
 ## Install
 
@@ -51,10 +51,12 @@ fish/zsh users: paste the line above as-is (it contains no heredocs). If you eve
 
 1. Checks you are in Termux on `aarch64`; stops with a clear message otherwise.
 2. Installs `proot-distro` if missing and Debian if missing. Existing installs are kept.
-3. Runs `lib/distro-setup.sh` inside Debian (bound at `/mnt`): installs `curl ca-certificates git ripgrep`, then Claude Code with the official installer. Then it runs any scripts in `patches/`.
+3. Installs `curl ca-certificates git ripgrep` inside Debian if they are missing, then Claude Code with the official installer. Then it runs any scripts in `patches/`.
 4. Writes `$PREFIX/bin/claude`, a launcher that runs `proot-distro login debian --shared-tmp -- env DISABLE_AUTOUPDATER=1 /root/.local/bin/claude "$@"` (the env var is only set when pinned).
 5. Writes `$PREFIX/bin/claude-here`, the same launcher plus `--bind "$PWD:/work"` (and shared storage at `/sdcard` if `termux-setup-storage` was run), starting in `/work`, and `$PREFIX/bin/claude-termux` to manage the install (see below). A file of either name that is not ours is left alone. A copy of the scripts is kept in `$PREFIX/share/claude-termux/`.
-6. Records the pin in `$PREFIX/etc/claude-termux.conf` so `doctor.sh` can compare.
+6. Records the pin in `$PREFIX/etc/claude-termux.conf` so `claude-termux doctor` can compare.
+
+The program is written in Python and uses only its standard library. proot-distro needs Python too, so this adds no package. `install.sh`, `doctor.sh` and the `claude` launchers are plain `sh`.
 
 It is safe to re-run. It does not collect telemetry, and it never asks for or prints credentials.
 
@@ -83,7 +85,7 @@ claude-termux here         # short: he. same as claude-here
 
 `claux` is a link to `claude-termux`, so `claux` opens the menu and `claux c` cleans up.
 
-`claude-here -h/--help/-v/--version` (alone) shows the `claude-termux` help/version; use `claude --help` for Claude Code's own. `update` downloads `install.sh` from this repo's GitHub (`main`, or `CLAUDE_TERMUX_REF=<tag>`) to a temp file and runs it, the same thing as the install one-liner. The scripts `./doctor.sh` and `./uninstall.sh` in a checkout do the same as `doctor` and `uninstall`.
+`claude-here -h/--help/-v/--version` (alone) shows the `claude-termux` help/version; use `claude --help` for Claude Code's own. `update` downloads `install.sh` from this repo's GitHub (`main`, or `CLAUDE_TERMUX_REF=<tag>`) to a temp file and runs it, the same thing as the install one-liner. From a checkout, `python3 claude_termux <command>` runs the same commands without installing, and `./doctor.sh` is the same as `doctor`.
 
 ### Make the terminal stylish (optional)
 
@@ -118,11 +120,11 @@ claude-termux style undo     # take it all back
 
 **Where it writes.**
 
-| Where | What | Removed by `uninstall.sh`? |
+| Where | What | Removed by `claude-termux uninstall`? |
 | --- | --- | --- |
 | Termux `$PREFIX/bin/claude` | the launcher script (an existing file is moved to `claude.bak` and restored on uninstall) | yes |
 | Termux `$PREFIX/bin/claude-here`, `$PREFIX/bin/claude-termux`, `$PREFIX/bin/claux` | the folder-binding launcher, the management command and a short link to it (an existing `claux` that is not ours is left alone) | yes |
-| Termux `$PREFIX/share/claude-termux/` | a copy of the scripts and the changelog | yes |
+| Termux `$PREFIX/share/claude-termux/` | a copy of the program and the changelog | yes |
 | Termux `$PREFIX/etc/claude-termux.conf` | the recorded pin | yes |
 | Termux packages | `proot-distro` and its dependencies, via `pkg install` | only if you type `yes` after Debian is removed. `gum` and `dialog`, used by the menu of older versions, are removed if present |
 | `$PREFIX/var/lib/proot-distro/.../debian` | the Debian rootfs | only if you type `yes` |
@@ -134,7 +136,7 @@ claude-termux style undo     # take it all back
 
 **System libraries.** Nothing here modifies Android, Termux's own libraries, or existing Debian libraries. Everything runs in userspace under PRoot, with no root on the phone. `apt-get install` adds packages and their dependencies to the Debian container the normal way. It does not replace or patch libraries that are already there, and `apt-get update` only refreshes package lists.
 
-**Reversible?** Yes, with two caveats. To undo everything, run `./uninstall.sh`, answer `yes` to remove Debian, then `yes` again if you want the `proot-distro` package gone too. If you answer no, the launcher is removed but the Debian container, its packages, Claude Code and your login stay. To go back to an unpinned install, re-run `CLAUDE_VERSION=latest ./install.sh`; no cleanup is needed first.
+**Reversible?** Yes, with two caveats. To undo everything, run `claude-termux uninstall`, answer `yes` to remove Debian, then `yes` again if you want the `proot-distro` package gone too. If you answer no, the launcher is removed but the Debian container, its packages, Claude Code and your login stay. To go back to an unpinned install, re-run `CLAUDE_VERSION=latest ./install.sh`; no cleanup is needed first.
 
 **Contributed patches are different.** A script in `patches/` runs as root inside the container and can do anything, so the guarantees above cover only what ships in this repo. [CONTRIBUTING.md](CONTRIBUTING.md) requires every patch to say which kind of mechanism it is (wrapper/env, or binary/loader/library edit) and whether it can be undone. Review those before merging.
 
@@ -142,7 +144,7 @@ claude-termux style undo     # take it all back
 
 Two things are fetched from the network and executed:
 
-1. **This repo's `install.sh`**, if you use the one-liner. You can read it first, or clone the repo and run it locally. When piped, it downloads this repo's tarball from GitHub to get `lib/` and `patches/`.
+1. **This repo's `install.sh`**, if you use the one-liner. You can read it first, or clone the repo and run it locally. When piped, it downloads this repo's tarball from GitHub to get the rest of the program (`claude_termux/` and `patches/`).
 2. **`https://claude.ai/install.sh`**, Anthropic's official installer, run *inside* the Debian container as root there. This is the only third-party script executed. The script downloads it to a temp file first (so a failed download is not piped into bash), then runs it. Nothing else is fetched and run.
 
 ## Why the version is pinned
@@ -175,7 +177,7 @@ CLAUDE_VERSION=2.1.346 ./install.sh     # the older pin, if 2.1.355 crashes
 CLAUDE_FORCE=1 ./install.sh             # reinstall even if the version matches
 ```
 
-Before unpinning, check the two issues above. When a fixed build is confirmed, change `DEFAULT_VERSION` in `install.sh` to `latest`.
+Before unpinning, check the two issues above. When a fixed build is confirmed, change `DEFAULT_VERSION` in `claude_termux/install.py` to `latest`.
 
 ## Binding project folders
 
@@ -196,7 +198,7 @@ Run plain `claude` for the old behaviour (Debian only). `claude-here` is regener
 
 | Device | Android / ROM | Termux | Claude Code | Result |
 | --- | --- | --- | --- | --- |
-| Redmi Note 15 5G (25098RA98G, 8 GB RAM / 256 GB) | Android 16, HyperOS 3 | 0.119.0-beta.3 | 2.1.355 | The author's phone. claude-termux 0.9.2 is installed and Claude Code runs through its launcher, including a session of over 4 hours with no Bun panic (2026-12-22). The menu, `doctor`, `device`, `new-version` and `test.sh` work. Debian was already there before the first install. |
+| Redmi Note 15 5G (25098RA98G, 8 GB RAM / 256 GB) | Android 16, HyperOS 3 | 0.119.0-beta.3 | 2.1.355 | The author's phone. claude-termux 0.10.0 is installed and Claude Code runs through its launcher, including a session of over 4 hours with no Bun panic (2026-12-22). The menu, `doctor`, `device`, `new-version` and `unlock-pin` work. Debian was already there before the first install. |
 | Redmi Note 9 | _Android version?_ | _version?_ | 2.1.346 | Fresh Termux: the one-liner installed proot-distro, Debian 13 and Claude Code, then `doctor.sh` passed all checks (2026-12-19, an early version of these scripts). |
 | _add yours_ | | | | |
 
@@ -222,19 +224,20 @@ When adding a row, say whether you used the scripts or manual steps.
 Seen on a real phone:
 
 - **Install:** fresh on the Redmi Note 9, on top of an existing Debian on the Redmi Note 15 5G. It downloads about 105 MB of Termux packages (about 621 MB on disk, including clang, llvm and python as proot-distro dependencies) plus the Debian image.
-- **Everyday use** on the Redmi Note 15 5G: updating to 0.9.2, Claude Code through the launcher, a session of over 4 hours, and the menu with taps and swipes. `doctor`, `device` and `new-version` last ran there just before 0.9.1.
-- **`test.sh`:** all checks passed in Termux (2026-12-22, just before 0.9.1).
+- **Everyday use** on the Redmi Note 15 5G: updating to 0.10.0, Claude Code through the launcher, a session of over 4 hours, and the menu with taps and swipes. `doctor`, `device` and `new-version` ran there on 0.10.0, and `unlock-pin` moved it to the newest Claude Code.
+- **Tests:** the Python version's own tests ran in Termux (2026-12-22): everything passed except one check that was itself wrong and is fixed since.
 - **`uninstall`:** the author reports it works (2026-12-19).
 - **`style termux`:** `starship`, `eza`, `bat` and `zoxide` installed through `pkg`, and the prompt set up for bash and zsh.
 
 Only tested with a fake Termux and Debian so far:
 
 - `claude-here`
-- `clean`, `lock-pin` and `unlock-pin`
+- the commands of 0.11.0, the first version in Python. Installing it over 0.10.0 did work on the Redmi Note 15 5G
+- `clean` and `lock-pin`
 - the Debian part of `style`, its themes and `style undo`
 - keeping the `style` aliases out of Claude Code's own shell
 
-Never run: shellcheck.
+shellcheck 0.12.0 finds nothing in the `sh` files (2026-12-22). `test.py` runs it if you have it.
 
 ## Contributing patches
 

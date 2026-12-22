@@ -7,8 +7,8 @@ Nothing here runs automatically. Do each step by hand, and only when you mean to
 1. Pick the number (SemVer): patch for fixes, minor for new behaviour, major for breaking changes to env vars or file locations.
 2. Change it in **three** places: `VERSION`, `CLAUDE_TERMUX_VERSION` in `install.sh`, and a new dated section in `CHANGELOG.md` (move items out of `[Unreleased]`).
 3. If the Claude Code pin changed, update the README section "Why the version is pinned" in the same commit.
-4. Check syntax: `find . -name '*.sh' -exec sh -n {} \; -exec dash -n {} \;` (no output = ok)
-5. Run shellcheck if you can (`shellcheck -s sh ...`). Never run so far; say so in the release notes if still true.
+4. Run `python3 test.py`. Everything has to pass.
+5. `test.py` runs shellcheck on the `sh` files if you have it. If it was skipped, say so in the release notes.
 
 ## Commit and tag
 
