@@ -8,26 +8,52 @@ PREFIX="${PREFIX:-}"
 DISTRO="debian"
 NET_TEST="${CLAUDE_TERMUX_NET_TEST:-1}" # 0 skips the two network timing requests
 
-if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
-  C_OK=$(printf '\033[32m') C_BAD=$(printf '\033[1;31m') C_WARN=$(printf '\033[33m') C_H=$(printf '\033[1;36m') C_OFF=$(printf '\033[0m')
-else
-  C_OK="" C_BAD="" C_WARN="" C_H="" C_OFF=""
+UI_COLS="" UI_CLR=""
+if [ -t 1 ]; then
+  { UI_COLS=$(stty size <&3 2>/dev/null); } 3>&1
+  UI_COLS=${UI_COLS#* }
+  [ "${UI_COLS:-0}" -gt 0 ] || UI_COLS=80
+  UI_CLR=$(printf '\r\033[J')
 fi
+# Colour only on a terminal, and never when NO_COLOR is set (https://no-color.org).
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  C_ACC=$(printf '\033[38;5;173m') C_DIM=$(printf '\033[90m') C_BOLD=$(printf '\033[1m') C_OFF=$(printf '\033[0m')
+  C_OK=$(printf '\033[32m') C_WARN=$(printf '\033[33m') C_BAD=$(printf '\033[31m')
+else
+  C_ACC="" C_DIM="" C_BOLD="" C_OFF="" C_OK="" C_WARN="" C_BAD=""
+fi
+
+# wrap INDENT TEXT: later lines are indented so they line up with the first
+wrap() {
+  if [ -z "$UI_COLS" ]; then
+    printf '%s' "$2"
+  else
+    printf '%s' "$2" | fold -s -w $((UI_COLS - $1)) | sed "2,\$s/^/$(printf '%*s' "$1" '')/"
+  fi
+}
+title() { printf '\n%s✻%s %s%s%s\n\n' "$C_ACC" "$C_OFF" "$C_BOLD" "$*" "$C_OFF"; }
 
 WARNS=0
 BADS=0
-head_() { printf '\n%s%s%s\n' "$C_H" "$*" "$C_OFF"; }
-row() { printf '  %-14s %s\n' "$1" "$2"; }
-ok() { printf '[%s ok %s] %s\n' "$C_OK" "$C_OFF" "$*"; }
+head_() { printf '\n  %s%s%s\n' "$C_ACC" "$*" "$C_OFF"; }
+row() { printf '  %s%-9s%s %s\n' "$C_DIM" "$1" "$C_OFF" "$(wrap 12 "$2")"; }
+ok() { printf '%s  %s✓%s %s\n' "$UI_CLR" "$C_OK" "$C_OFF" "$(wrap 4 "$*")"; }
+fix_() { printf '    %s→%s %s\n' "$C_ACC" "$C_OFF" "$(wrap 6 "$*")"; }
 warn() {
-  printf '[%swarn%s] %s\n       %s\n' "$C_WARN" "$C_OFF" "$1" "$2"
+  printf '%s  %s!%s %s\n' "$UI_CLR" "$C_WARN" "$C_OFF" "$(wrap 4 "$1")"
+  fix_ "$2"
   WARNS=$((WARNS + 1))
 }
-note() { printf '[%snote%s] %s\n       %s\n' "$C_H" "$C_OFF" "$1" "$2"; }
+note() {
+  printf '%s  %s•%s %s\n' "$UI_CLR" "$C_DIM" "$C_OFF" "$(wrap 4 "$1")"
+  fix_ "$2"
+}
 bad() {
-  printf '[%sFAIL%s] %s\n       %s\n' "$C_BAD" "$C_OFF" "$1" "$2"
+  printf '%s  %s✗%s %s\n' "$UI_CLR" "$C_BAD" "$C_OFF" "$(wrap 4 "$1")"
+  fix_ "$2"
   BADS=$((BADS + 1))
 }
+waiting() { [ -z "$UI_COLS" ] || printf '\033[?7l  %s… %s%s\033[?7h' "$C_DIM" "$*" "$C_OFF"; }
 
 prop() { getprop "$1" 2>/dev/null | head -n 1; }
 firstprop() {
@@ -49,7 +75,7 @@ now_ms() {
   esac
 }
 
-printf 'claude-termux device check (read-only)\n'
+title "Check my phone"
 
 case "$PREFIX" in
   *com.termux*) ;;
@@ -67,6 +93,7 @@ case "$arch" in
     ;;
 esac
 
+waiting "Reading phone details"
 brand=$(firstprop ro.product.brand ro.product.manufacturer)
 model=$(firstprop ro.product.model ro.product.device)
 android=$(prop ro.build.version.release)
@@ -82,7 +109,7 @@ rootfs_mb=$(du -sm "${PD_BASE:-$PREFIX/var/lib/proot-distro}" 2>/dev/null | awk 
 pd_ver=$(dpkg-query -W -f='${Version}' proot-distro 2>/dev/null)
 [ -z "$pd_ver" ] && command -v proot-distro >/dev/null 2>&1 && pd_ver=installed
 
-head_ "Device"
+printf '%s' "$UI_CLR"
 row Phone "${brand:-?} ${model:-?}"
 row Android "${android:-?} (API ${sdk:-?}), ${rom:-ROM unknown}"
 row Chip "${soc:-unknown}, $arch, ${cores:-?} cores"
@@ -131,6 +158,7 @@ if [ -n "${brand:-}" ]; then
 fi
 
 if command -v proot-distro >/dev/null 2>&1 && [ -x "$PREFIX/bin/claude" ]; then
+  waiting "Timing Claude Code"
   t0=$(now_ms)
   v=$(proot-distro login "$DISTRO" -- /root/.local/bin/claude --version </dev/null 2>/dev/null | head -n 1)
   t1=$(now_ms)
@@ -148,6 +176,7 @@ fi
 
 if [ "$NET_TEST" != "0" ] && command -v curl >/dev/null 2>&1; then
   for host in claude.ai api.anthropic.com; do
+    waiting "Timing $host"
     secs=$(curl -s -o /dev/null -m 8 -w '%{time_total}' "https://$host" 2>/dev/null)
     code=$?
     if [ "$code" -ne 0 ]; then
@@ -163,15 +192,15 @@ if [ "$NET_TEST" != "0" ] && command -v curl >/dev/null 2>&1; then
   done
 fi
 
-head_ "Verdict"
+printf '\n  '
 if [ "$BADS" -gt 0 ]; then
-  printf 'Something is broken (%s). Fix the FAIL line first.\n' "$BADS"
+  printf '%sSomething is broken%s, see the ✗ line above\n' "$C_BAD" "$C_OFF"
 elif [ "$WARNS" -eq 0 ]; then
-  printf 'Looks good: this phone should run Claude Code smoothly.\n'
+  printf '%sLooks good%s, Claude Code should run smoothly\n' "$C_OK" "$C_OFF"
 elif [ "$WARNS" -le 2 ]; then
-  printf 'Should work; %s thing(s) above could cause hiccups.\n' "$WARNS"
+  printf '%sShould work%s, see the ! lines above\n' "$C_WARN" "$C_OFF"
 else
-  printf 'Expect rough edges: %s warnings above.\n' "$WARNS"
+  printf '%sExpect rough edges%s (%s ! lines above)\n' "$C_WARN" "$C_OFF" "$WARNS"
 fi
-printf '(Thresholds are rules of thumb and unverified; tune them from more devices.)\n'
+printf '  %s%s%s\n' "$C_DIM" "$(wrap 2 "The limits used here are rough guesses.")" "$C_OFF"
 exit 0

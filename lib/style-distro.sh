@@ -17,7 +17,7 @@ RC="$HOME/.bashrc"
 BEGIN='# >>> claude-termux style >>>'
 END='# <<< claude-termux style <<<'
 
-say() { printf '==> %s\n' "$*"; }
+. "$SRC/ui.sh"
 
 # Drop our marked block from ~/.bashrc, leaving everything else untouched.
 strip_block() {
@@ -32,7 +32,7 @@ if [ "$ACTION" = "undo" ]; then
   strip_block
   rm -f "$CFG/style.sh" "$CFG/starship.toml"
   rmdir "$CFG" 2>/dev/null || true
-  say "Removed the style block from ~/.bashrc and the style files (installed packages are kept)"
+  ok "Debian: style removed from ~/.bashrc (installed packages stay)"
   exit 0
 fi
 
@@ -42,8 +42,7 @@ for part in $PARTS; do
     prompt) pkgs="$pkgs starship" ;;
     tools) pkgs="$pkgs eza bat zoxide" ;;
     *)
-      printf 'style-distro: unknown part "%s"\n' "$part" >&2
-      exit 2
+      die "style-distro: unknown part '$part'"
       ;;
   esac
 done
@@ -53,12 +52,11 @@ for p in $pkgs; do
   dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"
 done
 if [ -z "${STYLE_SKIP_APT:-}" ] && [ -n "$missing" ]; then
-  say "Installing Debian packages:$missing"
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update -y
+  busy "Updating Debian's package list" apt-get update -y || exit 1
   # One at a time: a package missing from this Debian release must not block the others.
   for p in $missing; do
-    apt-get install -y --no-install-recommends "$p" || printf 'warning: could not install %s, skipping it\n' "$p" >&2
+    busy "Installing $p in Debian" apt-get install -y --no-install-recommends "$p" || warn "skipping $p"
   done
 fi
 
@@ -76,4 +74,4 @@ fi
   printf '[ -f "$HOME/.config/claude-termux/style.sh" ] && . "$HOME/.config/claude-termux/style.sh"\n'
   printf '%s\n' "$END"
 } >>"$RC"
-say "Done. Open a new Debian shell (proot-distro login debian) to see it"
+ok "Debian shell styled; open a new one to see it (proot-distro login debian)"

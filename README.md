@@ -63,20 +63,25 @@ It is safe to re-run. It does not collect telemetry, and it never asks for or pr
 Once installed, you do not need the one-liners or a checkout any more:
 
 ```sh
-claude-termux              # menu: pick a task from a gum menu (same as `claude-termux menu`, short `m`)
+claude-termux              # menu: pick a task by tapping, number or arrow keys (same as `claude-termux menu`, short `m`)
 claude-termux --help       # commands
 claude-termux --changelog  # what changed in each release (scrollable)
 claude-termux --version    # claude-termux version and the Claude Code setting
 claude-termux doctor       # short: d. diagnose, prints the exact fix per failure
 claude-termux device       # short: dv. phone summary (Android, chip, RAM, storage, network) and a smoothness check, read-only
 claude-termux fix          # short: f. run doctor, re-run the installer if it finds a problem, check again
+claude-termux clean        # short: c. free space: package downloads, leftover files, older Claude Code versions (asks for each one)
 claude-termux new-version  # short: nv. newest Claude Code on npm vs your pin (read-only)
+claude-termux lock-pin     # short: lp. stay on the Claude Code you have, or `lock-pin 2.1.346` for that version
+claude-termux unlock-pin   # short: ulp. install the newest Claude Code and let it update itself
 claude-termux style        # short: st. prettier terminal (prompt, tools, theme; see below), `style undo` reverses it
-claude-termux update       # short: up. fetch the newest install.sh from GitHub and re-run it
+claude-termux update       # short: up. install the newest claude-termux from GitHub; skipped if you already have it
 claude-termux install      # short: i. re-run the stored installer (CLAUDE_VERSION=latest, CLAUDE_FORCE=1 work)
 claude-termux uninstall    # short: un. removes the launchers; removes Debian only after you type yes
 claude-termux here         # short: he. same as claude-here
 ```
+
+`claux` is a link to `claude-termux`, so `claux` opens the menu and `claux c` cleans up.
 
 `claude-here -h/--help/-v/--version` (alone) shows the `claude-termux` help/version; use `claude --help` for Claude Code's own. `update` downloads `install.sh` from this repo's GitHub (`main`, or `CLAUDE_TERMUX_REF=<tag>`) to a temp file and runs it, the same thing as the install one-liner. The scripts `./doctor.sh` and `./uninstall.sh` in a checkout do the same as `doctor` and `uninstall`.
 
@@ -116,10 +121,10 @@ claude-termux style undo     # take it all back
 | Where | What | Removed by `uninstall.sh`? |
 | --- | --- | --- |
 | Termux `$PREFIX/bin/claude` | the launcher script (an existing file is moved to `claude.bak` and restored on uninstall) | yes |
-| Termux `$PREFIX/bin/claude-here`, `$PREFIX/bin/claude-termux` | the folder-binding launcher and the management command | yes |
+| Termux `$PREFIX/bin/claude-here`, `$PREFIX/bin/claude-termux`, `$PREFIX/bin/claux` | the folder-binding launcher, the management command and a short link to it (an existing `claux` that is not ours is left alone) | yes |
 | Termux `$PREFIX/share/claude-termux/` | a copy of the scripts and the changelog | yes |
 | Termux `$PREFIX/etc/claude-termux.conf` | the recorded pin | yes |
-| Termux packages | `proot-distro` and its dependencies, and `gum` (the menu), via `pkg install` | `gum`: yes. `proot-distro`: only if you type `yes` after Debian is removed |
+| Termux packages | `proot-distro` and its dependencies, via `pkg install` | only if you type `yes` after Debian is removed. `gum` and `dialog`, used by the menu of older versions, are removed if present |
 | `$PREFIX/var/lib/proot-distro/.../debian` | the Debian rootfs | only if you type `yes` |
 | Inside Debian: packages | `curl ca-certificates git ripgrep` plus their dependencies, via `apt-get install` | with the rootfs |
 | Only after `claude-termux style`: Termux `~/.termux/colors.properties` | Catppuccin Mocha colours (an existing file is backed up) | yes, and the backup is restored |
@@ -148,11 +153,19 @@ Some Claude Code builds crash on arm64 under PRoot with `panic: malloc: pointer 
 - Claude Code report: [anthropics/claude-code#117449](https://github.com/anthropics/claude-code/issues/117449), open.
 - **Crashing:** 2.1.347, 2.1.348 and 2.1.352 (reports in #117449), and 2.1.353 (the author's phone, no log).
 - **Default pin since 0.8.0: 2.1.355** (npm's `latest` on 2026-12-22). It works on the author's phone, on an existing setup, after a short time in use. **It is not confirmed to contain the fix:** it still bundles Bun 1.5.0 (`6a65ecb61`), and the code blamed for the crash looks unchanged in the binary. It has not been tried on a fresh install.
-- **If it crashes for you,** go back to 2.1.346 (Bun 1.4.6), the pin before 0.8.0: `CLAUDE_VERSION=2.1.346 claude-termux install`. `claude-termux fix` keeps that choice; `claude-termux update` goes back to the default pin unless you set `CLAUDE_VERSION` again.
+- **If it crashes for you,** go back to 2.1.346 (Bun 1.4.6), the pin before 0.8.0: `claude-termux lock-pin 2.1.346`. That choice survives `claude-termux update`.
 
 Apart from the 2.1.353 and 2.1.355 results, these are third-party reports, not something I reproduced. If a newer release works for you, send a PR updating the table below.
 
 ## Unpin / choose a version
+
+```sh
+claude-termux lock-pin             # stay on the version you have
+claude-termux lock-pin 2.1.346     # switch to this version and stay on it
+claude-termux unlock-pin           # newest version, updates itself
+```
+
+These choices survive `claude-termux update`. Without one, `update` moves you to the default pin of the new release. From a checkout, or for a one-time choice that the next `update` may replace:
 
 ```sh
 CLAUDE_VERSION=latest ./install.sh      # newest, auto-updater left at default

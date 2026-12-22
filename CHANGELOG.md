@@ -4,8 +4,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-22
+
 ### Added
 - MIT license (`LICENSE`).
+- `claude-termux clean` (short `c`, and "Free up space" in the menu): clears downloaded packages in Termux and Debian and files left by interrupted commands, and asks about each older Claude Code version, removing it only if you type `yes` for that one. Stub-tested only.
+- `claude-termux lock-pin [X.Y.Z]` (short `lp`): stay on the Claude Code version you have, or on the one you name. `claude-termux unlock-pin` (short `ulp`): install the newest one and let it update itself. Unlike `CLAUDE_VERSION=... claude-termux install`, the choice survives `claude-termux update`. The menu has both under "Claude Code version".
+- `claude-termux --changelog` renders the Markdown (headings, bullets, code, wrapped to the screen). Piped, it still prints the plain file.
+- `claux`, a short link to `claude-termux`. An existing file of that name is left alone, and `uninstall` removes only our link.
+- The menu works by tapping an item, swiping, pressing its number, or arrow keys and Enter. It shows the installed Claude Code version, the current folder and memory use, a description of the selected item, and which colour theme is in use. It adapts to the screen size, including when the keyboard opens. Uninstall asks before it starts.
+
+### Changed
+- Commands print in the same style as the menu: ✓ done, › working, ! worth knowing, ✗ failed with a → fix below it, wrapped to the screen width. Installing packages and Claude Code inside Debian shows a spinner with the time and the latest line of output, and the end of the log if it fails. `pkg` and `proot-distro install` still show their own output, because they can ask questions. Piped output has no colours or spinner.
+- `claude-termux update` stops early when you already have the newest version (setting `CLAUDE_VERSION`, `CLAUDE_FORCE` or `CLAUDE_TERMUX_REF` still runs it). With `latest` or `stable`, the installer asks npm first and skips the Claude Code download when you already have that version.
+- After an update the menu reopens instead of closing.
+- The first-run tips are only shown on the first install, not after every update.
+- Ctrl-C during an install stops it and removes its temporary files.
+- The menu draws itself in plain `sh` instead of calling `gum`. `install.sh` no longer installs `gum` and `doctor` no longer checks for it; `uninstall.sh` still removes it from older installs. Tested with Termux's own `dash`, `stty` and `dd` in a scripted terminal, not yet by hand in the Termux app.
 
 ## [0.8.0] - 2026-12-22
 

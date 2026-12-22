@@ -1,6 +1,6 @@
 # Contributing
 
-Small, focused patches are welcome. This project stays small on purpose: POSIX `sh`, no dependencies beyond what Termux ships plus proot-distro and `gum` (for the menu), no telemetry, and no remote scripts other than the official `https://claude.ai/install.sh`.
+Small, focused patches are welcome. This project stays small on purpose: POSIX `sh`, no dependencies beyond what Termux ships plus proot-distro, no telemetry, and no remote scripts other than the official `https://claude.ai/install.sh`.
 
 ## One fix per PR
 
@@ -33,7 +33,7 @@ Rules:
 - Only touch the container (`/root`, `/etc`, `/usr/local`). Do not reach out to Termux paths.
 - Do not download and execute anything new. If you need a package, use `apt-get install -y` from Debian.
 - Start with a comment block: symptom, cause, source link, and when it can be removed.
-- Print one `==>`-style line saying what it did, nothing else unless it fails.
+- Print one `==>`-style line saying what it did, nothing else unless it fails. On a terminal the installer shows a spinner and then "Applying patch NN-name"; your output is only shown if the patch fails.
 - The environment includes `CLAUDE_VERSION`. If the patch only applies to some versions, guard on it and say so.
 
 Template:

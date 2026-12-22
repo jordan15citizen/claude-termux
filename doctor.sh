@@ -24,33 +24,54 @@ LAUNCHER="$PREFIX/bin/claude"
 CONF="$PREFIX/etc/claude-termux.conf"
 FAILS=0
 
+UI_COLS="" UI_CLR=""
+if [ -t 1 ]; then
+  { UI_COLS=$(stty size <&3 2>/dev/null); } 3>&1
+  UI_COLS=${UI_COLS#* }
+  [ "${UI_COLS:-0}" -gt 0 ] || UI_COLS=80
+  UI_CLR=$(printf '\r\033[J')
+fi
 # Colour only on a terminal, and never when NO_COLOR is set (https://no-color.org).
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
-  C_OK=$(printf '\033[32m') C_BAD=$(printf '\033[1;31m') C_WARN=$(printf '\033[33m') C_OFF=$(printf '\033[0m')
+  C_ACC=$(printf '\033[38;5;173m') C_DIM=$(printf '\033[90m') C_BOLD=$(printf '\033[1m') C_OFF=$(printf '\033[0m')
+  C_OK=$(printf '\033[32m') C_WARN=$(printf '\033[33m') C_BAD=$(printf '\033[31m')
 else
-  C_OK="" C_BAD="" C_WARN="" C_OFF=""
+  C_ACC="" C_DIM="" C_BOLD="" C_OFF="" C_OK="" C_WARN="" C_BAD=""
 fi
 
-ok() { printf '[%s ok %s] %s\n' "$C_OK" "$C_OFF" "$*"; }
+# wrap INDENT TEXT: later lines are indented so they line up with the first
+wrap() {
+  if [ -z "$UI_COLS" ]; then
+    printf '%s' "$2"
+  else
+    printf '%s' "$2" | fold -s -w $((UI_COLS - $1)) | sed "2,\$s/^/$(printf '%*s' "$1" '')/"
+  fi
+}
+title() { printf '\n%s✻%s %s%s%s\n\n' "$C_ACC" "$C_OFF" "$C_BOLD" "$*" "$C_OFF"; }
+ok() { printf '%s  %s✓%s %s\n' "$UI_CLR" "$C_OK" "$C_OFF" "$(wrap 4 "$*")"; }
+warn() { printf '%s  %s!%s %s\n' "$UI_CLR" "$C_WARN" "$C_OFF" "$(wrap 4 "$*")"; }
+fix_() { printf '    %s→%s %s\n' "$C_ACC" "$C_OFF" "$(wrap 6 "$*")"; }
 bad() {
-  printf '[%sFAIL%s] %s\n       fix: %s\n' "$C_BAD" "$C_OFF" "$1" "$2"
+  printf '%s  %s✗%s %s\n' "$UI_CLR" "$C_BAD" "$C_OFF" "$(wrap 4 "$1")"
+  fix_ "$2"
   FAILS=$((FAILS + 1))
 }
-warn() { printf '[%swarn%s] %s\n' "$C_WARN" "$C_OFF" "$*"; }
+waiting() { [ -z "$UI_COLS" ] || printf '\033[?7l  %s… %s%s\033[?7h' "$C_DIM" "$*" "$C_OFF"; }
+
+title "Check my install"
 
 case "$PREFIX" in
-  *com.termux*) ok "running in Termux" ;;
+  *com.termux*) ok "Running in Termux" ;;
   *)
-    bad "not running in Termux (\$PREFIX='$PREFIX')" "run this inside the Termux app (F-Droid/GitHub build)"
-    printf '\n%s check(s) failed.\n' "$FAILS"
+    bad "Not running in Termux (\$PREFIX='$PREFIX')" "run this inside the Termux app (F-Droid/GitHub build)"
     exit 1
     ;;
 esac
 
 arch=$(uname -m)
 case "$arch" in
-  aarch64 | arm64) ok "architecture $arch" ;;
-  *) bad "unsupported architecture '$arch'" "only aarch64 devices are supported" ;;
+  aarch64 | arm64) ok "Architecture $arch" ;;
+  *) bad "Unsupported architecture '$arch'" "only aarch64 devices are supported" ;;
 esac
 
 if command -v proot-distro >/dev/null 2>&1; then
@@ -61,6 +82,7 @@ else
   HAVE_PD=0
 fi
 
+waiting "Looking for Debian"
 if [ "$HAVE_PD" -eq 1 ] && distro_installed; then
   ok "Debian installed"
   HAVE_DEB=1
@@ -69,17 +91,19 @@ else
   HAVE_DEB=0
 fi
 
+waiting "Looking inside Debian"
 # Ask the container itself, so this works with any proot-distro storage layout.
 if [ "$HAVE_DEB" -eq 1 ] && proot-distro login "$DISTRO" -- test -x /root/.local/bin/claude </dev/null >/dev/null 2>&1; then
-  ok "claude binary present in Debian"
+  ok "Claude Code is in Debian"
   HAVE_BIN=1
 else
-  bad "claude binary missing in Debian" "re-run ./install.sh (add CLAUDE_FORCE=1 to force a reinstall)"
+  bad "Claude Code missing in Debian" "re-run ./install.sh (add CLAUDE_FORCE=1 to force a reinstall)"
   HAVE_BIN=0
 fi
 
 INSTALLED=""
 if [ "$HAVE_BIN" -eq 1 ] && [ "$HAVE_PD" -eq 1 ]; then
+  waiting "Starting Claude Code"
   out=$(proot-distro login "$DISTRO" --shared-tmp -- env DISABLE_AUTOUPDATER=1 /root/.local/bin/claude --version </dev/null 2>&1)
   rc=$?
   if [ "$rc" -eq 0 ]; then
@@ -87,7 +111,7 @@ if [ "$HAVE_BIN" -eq 1 ] && [ "$HAVE_PD" -eq 1 ]; then
     # proot-distro may print warnings before the version; show the version line.
     VLINE=$(printf '%s\n' "$out" | grep '^[0-9]' | head -n 1)
     [ -n "$VLINE" ] || VLINE=$(printf '%s\n' "$out" | head -n 1)
-    ok "claude --version -> $VLINE"
+    ok "Claude Code answers: $VLINE"
     warn "--version succeeds even on builds that crash in the TUI (Bun 1.5.0 bug); see README troubleshooting if 'claude' panics"
   else
     bad "claude --version failed (exit $rc): $(printf '%s\n' "$out" | head -n 1)" "re-run: CLAUDE_FORCE=1 ./install.sh"
@@ -99,36 +123,36 @@ if [ -f "$CONF" ]; then
   PINNED=$(sed -n 's/^CLAUDE_VERSION=//p' "$CONF" | head -n 1)
 fi
 if [ -z "$PINNED" ]; then
-  bad "no install state found ($CONF)" "run ./install.sh"
+  bad "No install state found ($CONF)" "run ./install.sh"
 else
   case "$PINNED" in
-    latest | stable) ok "not pinned (CLAUDE_VERSION=$PINNED)" ;;
+    latest | stable) ok "Version not locked (follows $PINNED)" ;;
     *)
       if [ -z "$INSTALLED" ]; then
-        warn "cannot compare: installed version unknown (pin is $PINNED)"
+        warn "Cannot compare: installed version unknown (pin is $PINNED)"
       elif [ "$INSTALLED" = "$PINNED" ]; then
-        ok "installed version matches pin ($PINNED)"
+        ok "Installed version matches pin ($PINNED)"
       else
-        bad "installed $INSTALLED but pin is $PINNED" "CLAUDE_FORCE=1 ./install.sh   (or CLAUDE_VERSION=$INSTALLED ./install.sh to adopt it)"
+        bad "Installed $INSTALLED but pin is $PINNED" "CLAUDE_FORCE=1 ./install.sh   (or CLAUDE_VERSION=$INSTALLED ./install.sh to adopt it)"
       fi
       ;;
   esac
 fi
 
 if [ -x "$LAUNCHER" ] && grep -q 'claude-termux launcher' "$LAUNCHER" 2>/dev/null; then
-  ok "launcher present: $LAUNCHER"
+  ok "Launcher present"
   case "$PINNED" in
     latest | stable | "") ;;
     *)
       if grep -q 'DISABLE_AUTOUPDATER=1' "$LAUNCHER"; then
-        ok "auto-updater disabled in launcher"
+        ok "Auto-updater off"
       else
-        bad "pinned to $PINNED but launcher does not set DISABLE_AUTOUPDATER=1" "re-run ./install.sh"
+        bad "Pinned to $PINNED but launcher does not set DISABLE_AUTOUPDATER=1" "re-run ./install.sh"
       fi
       ;;
   esac
 else
-  bad "launcher missing or not ours ($LAUNCHER)" "re-run ./install.sh"
+  bad "Launcher missing or not ours ($LAUNCHER)" "re-run ./install.sh"
 fi
 
 # extra commands (warn only: installs from before 0.2 do not have them)
@@ -138,16 +162,10 @@ else
   warn "claude-termux / claude-here missing; re-run the install one-liner to get them"
 fi
 
-if command -v gum >/dev/null 2>&1; then
-  ok "gum present (claude-termux menu)"
-else
-  warn "gum missing, so the menu will not open; run: pkg install gum"
-fi
-
 printf '\n'
 if [ "$FAILS" -eq 0 ]; then
-  printf '%sAll checks passed.%s\n' "$C_OK" "$C_OFF"
+  printf '  %sAll checks passed%s\n' "$C_OK" "$C_OFF"
   exit 0
 fi
-printf '%s%s check(s) failed.%s\n' "$C_BAD" "$FAILS" "$C_OFF"
+printf '  %s%s failed%s, see the → lines above\n' "$C_BAD" "$FAILS" "$C_OFF"
 exit 1

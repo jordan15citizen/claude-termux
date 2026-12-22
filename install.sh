@@ -12,7 +12,7 @@
 set -eu
 
 # Installer version (semver). Keep in step with the VERSION file and CHANGELOG.md.
-CLAUDE_TERMUX_VERSION="0.8.0"
+CLAUDE_TERMUX_VERSION="0.9.0"
 
 # Pinned to a build seen working, because some builds crash on arm64 under PRoot
 # (2.1.347 to 2.1.353: oven-sh/bun#50912, anthropics/claude-code#117449).
@@ -20,28 +20,25 @@ CLAUDE_TERMUX_VERSION="0.8.0"
 # contain the fix. If it crashes: CLAUDE_VERSION=2.1.346
 DEFAULT_VERSION="2.1.355"
 
-CLAUDE_VERSION="${CLAUDE_VERSION:-$DEFAULT_VERSION}"
 DISTRO="debian"
 REPO="${CLAUDE_TERMUX_REPO:-jordan15citizen/claude-termux}"
 REF="${CLAUDE_TERMUX_REF:-main}"
 PREFIX="${PREFIX:-}"
+CONF="$PREFIX/etc/claude-termux.conf"
 
-# Colour only on a terminal, and never when NO_COLOR is set (https://no-color.org).
-if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
-  C_STEP=$(printf '\033[1;36m') C_OK=$(printf '\033[1;32m') C_OFF=$(printf '\033[0m')
-else
-  C_STEP="" C_OK="" C_OFF=""
+# KEEP_PIN=1 marks a version chosen with lock-pin or unlock-pin; it outlives updates
+# until another CLAUDE_VERSION is asked for.
+saved=$(sed -n 's/^CLAUDE_VERSION=//p' "$CONF" 2>/dev/null) || saved=""
+KEEP_PIN="${CLAUDE_TERMUX_KEEP_PIN:-}"
+if grep -qx 'KEEP_PIN=1' "$CONF" 2>/dev/null && [ "${CLAUDE_VERSION:-$saved}" = "$saved" ]; then
+  KEEP_PIN=1
+  CLAUDE_VERSION=$saved
 fi
-if [ -t 2 ] && [ -z "${NO_COLOR:-}" ]; then
-  C_ERR=$(printf '\033[1;31m') C_ERR_OFF=$(printf '\033[0m')
-else
-  C_ERR="" C_ERR_OFF=""
-fi
+CLAUDE_VERSION="${CLAUDE_VERSION:-$DEFAULT_VERSION}"
 
-msg() { printf '%s\n' "$*"; }
-step() { printf '%s==>%s %s\n' "$C_STEP" "$C_OFF" "$*"; }
+# replaced by lib/ui.sh once the payload is there
 die() {
-  printf '%serror:%s %s\n' "$C_ERR" "$C_ERR_OFF" "$*" >&2
+  printf 'error: %s\n' "$*" >&2
   exit 1
 }
 
@@ -80,10 +77,10 @@ distro_installed() {
     [ -e "$PD_BASE/installed-rootfs/$DISTRO/etc/os-release" ]
 }
 LAUNCHER="$PREFIX/bin/claude"
-CONF="$PREFIX/etc/claude-termux.conf"
 
 WORK=$(mktemp -d "${TMPDIR:-$PREFIX/tmp}/claude-termux.XXXXXX")
-trap 'rm -rf "$WORK"' EXIT INT TERM HUP
+trap 'rm -rf "$WORK"' EXIT
+trap 'exit 130' INT TERM HUP
 
 SRC=""
 if [ -f "$0" ]; then
@@ -93,7 +90,7 @@ if [ -f "$0" ]; then
   fi
 fi
 if [ -z "$SRC" ]; then
-  step "Downloading claude-termux payload from github.com/$REPO ($REF)"
+  printf 'Downloading claude-termux from github.com/%s (%s)\n' "$REPO" "$REF"
   mkdir -p "$WORK/src"
   curl -fsSL -o "$WORK/src.tgz" "https://github.com/$REPO/archive/$REF.tar.gz" ||
     die "could not download payload from github.com/$REPO"
@@ -102,10 +99,12 @@ if [ -z "$SRC" ]; then
   SRC="$WORK/src"
   [ -f "$SRC/lib/distro-setup.sh" ] || die "payload is missing lib/distro-setup.sh"
 fi
+. "$SRC/lib/ui.sh"
+title "Installing claude-termux $CLAUDE_TERMUX_VERSION"
 
 STAGE="$WORK/stage"
 mkdir -p "$STAGE/patches.d"
-cp "$SRC/lib/distro-setup.sh" "$STAGE/distro-setup.sh"
+cp "$SRC/lib/distro-setup.sh" "$SRC/lib/ui.sh" "$STAGE/"
 if [ -d "$SRC/patches" ]; then
   for p in "$SRC"/patches/*.sh; do
     [ -f "$p" ] && cp "$p" "$STAGE/patches.d/"
@@ -113,35 +112,29 @@ if [ -d "$SRC/patches" ]; then
 fi
 
 if command -v proot-distro >/dev/null 2>&1; then
-  step "proot-distro already installed"
+  ok "proot-distro already installed"
 else
   step "Installing proot-distro"
   pkg install -y proot-distro || die "could not install proot-distro (try: pkg update)"
-fi
-
-if command -v gum >/dev/null 2>&1; then
-  step "gum already installed"
-else
-  step "Installing gum (for the claude-termux menu)"
-  pkg install -y gum || die "could not install gum (try: pkg update)"
+  ok "proot-distro installed"
 fi
 
 if distro_installed; then
-  step "Debian already installed, keeping it"
+  ok "Debian already installed, keeping it"
 else
   step "Installing Debian (this downloads a few hundred MB)"
   proot-distro install "$DISTRO" ||
     die "could not install $DISTRO. If it says the container exists or is incomplete, check 'proot-distro list' and, only if it is broken, 'proot-distro remove $DISTRO' then re-run."
+  ok "Debian installed"
 fi
 
-step "Setting up Claude Code inside Debian (version: $CLAUDE_VERSION)"
+waiting "Opening Debian"
 # Bound onto /mnt, which already exists in the rootfs. stdin is /dev/null so a
 # piped install does not make proot-distro try to bind /proc/self/fd/0.
 proot-distro login "$DISTRO" --bind "$STAGE:/mnt" -- \
   env CLAUDE_VERSION="$CLAUDE_VERSION" CLAUDE_FORCE="${CLAUDE_FORCE:-}" \
-  sh /mnt/distro-setup.sh </dev/null || die "in-distro setup failed (see output above). Run ./doctor.sh for diagnostics."
+  sh /mnt/distro-setup.sh </dev/null || die "setup inside Debian failed, see above. For a full check run: claude-termux doctor"
 
-step "Writing launcher $LAUNCHER"
 if { [ -e "$LAUNCHER" ] || [ -L "$LAUNCHER" ]; } && ! grep -q 'claude-termux launcher' "$LAUNCHER" 2>/dev/null; then
   bak="$LAUNCHER.bak"
   n=0
@@ -150,7 +143,7 @@ if { [ -e "$LAUNCHER" ] || [ -L "$LAUNCHER" ]; } && ! grep -q 'claude-termux lau
     bak="$LAUNCHER.bak.$n"
   done
   mv "$LAUNCHER" "$bak"
-  msg "    existing $LAUNCHER moved to $bak"
+  warn "Your existing $LAUNCHER was moved to $bak"
 fi
 
 if [ "$PINNED" -eq 1 ]; then
@@ -173,7 +166,7 @@ SHARE="$PREFIX/share/claude-termux"
 for tool in claude-here claude-termux; do
   dest="$PREFIX/bin/$tool"
   if { [ -e "$dest" ] || [ -L "$dest" ]; } && ! grep -q 'claude-termux launcher' "$dest" 2>/dev/null; then
-    msg "    $dest exists and is not ours; leaving it, not writing $tool"
+    warn "$dest exists and is not ours; leaving it, not writing $tool"
   else
     sed -e "s|@PREFIX@|$PREFIX|g" -e "s|@DISTRO@|$DISTRO|g" -e "s|@ENVARGS@|$ENVARGS|g" \
       -e "s|@VERSION@|$CLAUDE_TERMUX_VERSION|g" -e "s|@REPO@|$REPO|g" \
@@ -182,10 +175,19 @@ for tool in claude-here claude-termux; do
   fi
 done
 
+claux="$PREFIX/bin/claux"
+if [ "$(readlink "$claux")" = claude-termux ] || { ! [ -e "$claux" ] && ! [ -L "$claux" ]; }; then
+  ln -sf claude-termux "$claux"
+  short=" (short: claux)"
+else
+  short=""
+  warn "$claux exists and is not ours; leaving it"
+fi
+
 # Keep a copy of the scripts so `claude-termux doctor|install|uninstall` work offline.
 if [ "$SRC" != "$SHARE" ]; then
   mkdir -p "$SHARE/lib" "$SHARE/patches"
-  for f in install.sh doctor.sh device.sh uninstall.sh style.sh VERSION CHANGELOG.md; do
+  for f in install.sh doctor.sh device.sh clean.sh uninstall.sh style.sh VERSION CHANGELOG.md; do
     [ -f "$SRC/$f" ] && cp "$SRC/$f" "$SHARE/$f"
   done
   cp "$SRC"/lib/* "$SHARE/lib/"
@@ -196,28 +198,24 @@ fi
 
 mkdir -p "$(dirname "$CONF")"
 printf 'CLAUDE_VERSION=%s\nDISTRO=%s\nCLAUDE_TERMUX_VERSION=%s\n' "$CLAUDE_VERSION" "$DISTRO" "$CLAUDE_TERMUX_VERSION" >"$CONF"
+[ -z "$KEEP_PIN" ] || printf 'KEEP_PIN=1\n' >>"$CONF"
 
-msg ""
-printf '%sDone.%s\n' "$C_OK" "$C_OFF"
-msg "  claude-termux : $CLAUDE_TERMUX_VERSION"
-msg "  Claude Code : $CLAUDE_VERSION (inside proot $DISTRO)"
+ok "Commands ready: claude, claude-here, claude-termux$short"
+
 if [ "$PINNED" -eq 1 ]; then
-  msg "  Auto-update : OFF (pinned; see README to unpin)"
+  updates="off, locked to this version. To change: claude-termux unlock-pin"
 else
-  msg "  Auto-update : default"
+  updates="on, Claude Code updates itself. To stop: claude-termux lock-pin"
 fi
-msg "  Launchers   : claude, claude-here (current folder), claude-termux (help, doctor, update, uninstall)"
-msg ""
-msg "Next steps:"
-msg "  1. Run:  claude"
-msg "     First run asks you to log in: open the URL it prints in your phone's"
-msg "     browser, then paste the code back. Credentials are handled by Claude Code only."
-msg "  2. Long sessions: run 'termux-wake-lock' (or use the Termux notification's Acquire wakelock)."
-msg "  3. HyperOS/MIUI: Settings > Apps > Termux > Battery > 'No restrictions',"
-msg "     and lock Termux in the Recents screen so it is not killed."
-msg "  4. Claude only sees the Debian filesystem. To work on a Termux folder, cd into"
-msg "     it and run:  claude-here   (see 'Binding project folders' in the README)."
-msg "  5. Problems? Run:  claude-termux doctor      (all commands: claude-termux --help)"
-msg ""
-msg "Note: the installer may have warned that ~/.local/bin is not in PATH. That is"
-msg "harmless; the launcher uses the absolute path."
+head_ "Done"
+row Claude "$CLAUDE_VERSION, inside Debian"
+row Updates "$updates"
+
+item() { printf '  %s%s%s  %s\n' "$C_ACC" "$1" "$C_OFF" "$(wrap 5 "$2")"; }
+[ -z "$saved" ] || exit 0
+head_ "Next"
+item 1 "Run claude. The first time, open the link it prints in your browser and paste the code back. Only Claude Code sees your login."
+item 2 "To work on a Termux folder, cd into it and run claude-here. Plain claude only sees Debian's files."
+item 3 "Before a long session, run termux-wake-lock."
+item 4 "Xiaomi, Redmi, POCO: Settings > Apps > Termux > Battery > No restrictions, and lock Termux in Recents."
+item 5 "Something wrong? Run claude-termux doctor."
