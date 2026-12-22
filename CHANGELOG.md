@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+### Added
+- MIT license (`LICENSE`).
+
 ## [0.8.0] - 2026-12-22
 
 ### Changed

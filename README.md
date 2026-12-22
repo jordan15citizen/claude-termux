@@ -218,3 +218,7 @@ When adding a row, say whether you used the scripts or manual steps.
 ## Contributing patches
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Short version: one fix per PR, with symptom, cause, source link and how to test.
+
+## License
+
+[MIT](LICENSE). This covers the scripts in this repo, not Claude Code itself.
