@@ -8,7 +8,7 @@ PREFIX="${PREFIX:-}"
 DISTRO="debian"
 NET_TEST="${CLAUDE_TERMUX_NET_TEST:-1}" # 0 skips the two network timing requests
 
-UI_COLS="" UI_CLR=""
+UI_COLS="" UI_CLR="" corner=" "
 if [ -t 1 ]; then
   { UI_COLS=$(stty size <&3 2>/dev/null); } 3>&1
   UI_COLS=${UI_COLS#* }
@@ -20,7 +20,7 @@ if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
   C_ACC=$(printf '\033[38;5;173m') C_DIM=$(printf '\033[90m') C_BOLD=$(printf '\033[1m') C_OFF=$(printf '\033[0m')
   C_OK=$(printf '\033[32m') C_WARN=$(printf '\033[33m') C_BAD=$(printf '\033[31m')
 else
-  C_ACC="" C_DIM="" C_BOLD="" C_OFF="" C_OK="" C_WARN="" C_BAD=""
+  C_ACC="" C_DIM="" C_BOLD="" C_OFF="" C_OK="" C_WARN="! " C_BAD="✗ "
 fi
 
 # wrap INDENT TEXT: later lines are indented so they line up with the first
@@ -31,29 +31,32 @@ wrap() {
     printf '%s' "$2" | fold -s -w $((UI_COLS - $1)) | sed "2,\$s/^/$(printf '%*s' "$1" '')/"
   fi
 }
-title() { printf '\n%s✻%s %s%s%s\n\n' "$C_ACC" "$C_OFF" "$C_BOLD" "$*" "$C_OFF"; }
-
 WARNS=0
 BADS=0
-head_() { printf '\n  %s%s%s\n' "$C_ACC" "$*" "$C_OFF"; }
-row() { printf '  %s%-9s%s %s\n' "$C_DIM" "$1" "$C_OFF" "$(wrap 12 "$2")"; }
-ok() { printf '%s  %s✓%s %s\n' "$UI_CLR" "$C_OK" "$C_OFF" "$(wrap 4 "$*")"; }
-fix_() { printf '    %s→%s %s\n' "$C_ACC" "$C_OFF" "$(wrap 6 "$*")"; }
+# block TEXT [COLOUR]: a ● with a blank line above it; the lines after it hang under it
+block() {
+  printf '%s\n%s●%s %s%s%s\n' "$UI_CLR" "${2:-$C_ACC}" "$C_OFF" "$C_BOLD" "$(wrap 2 "$1")" "$C_OFF"
+  corner=⎿
+}
+# line COLOUR NAME STATE [HINT]: "NAME — STATE"
+line() {
+  text=$(wrap 5 "$2 — $3")
+  printf '%s  %s%s%s  %s%s—%s %s%s%s\n' "$UI_CLR" "$C_DIM" "$corner" "$C_OFF" \
+    "${text%%— *}" "$C_DIM" "$C_OFF" "$1" "${text#*— }" "$C_OFF"
+  corner=" "
+  [ -z "${4:-}" ] || printf '       %s%s%s\n' "$C_DIM" "$(wrap 7 "$4")" "$C_OFF"
+}
+info() { line "" "$@"; }
+ok() { line "$C_OK" "$@"; }
 warn() {
-  printf '%s  %s!%s %s\n' "$UI_CLR" "$C_WARN" "$C_OFF" "$(wrap 4 "$1")"
-  fix_ "$2"
+  line "$C_WARN" "$@"
   WARNS=$((WARNS + 1))
 }
-note() {
-  printf '%s  %s•%s %s\n' "$UI_CLR" "$C_DIM" "$C_OFF" "$(wrap 4 "$1")"
-  fix_ "$2"
-}
 bad() {
-  printf '%s  %s✗%s %s\n' "$UI_CLR" "$C_BAD" "$C_OFF" "$(wrap 4 "$1")"
-  fix_ "$2"
+  line "$C_BAD" "$@"
   BADS=$((BADS + 1))
 }
-waiting() { [ -z "$UI_COLS" ] || printf '\033[?7l  %s… %s%s\033[?7h' "$C_DIM" "$*" "$C_OFF"; }
+waiting() { [ -z "$UI_COLS" ] || printf '\033[?7l  %s%s  %s…%s\033[?7h' "$C_DIM" "$corner" "$*" "$C_OFF"; }
 
 prop() { getprop "$1" 2>/dev/null | head -n 1; }
 firstprop() {
@@ -75,12 +78,12 @@ now_ms() {
   esac
 }
 
-title "Check my phone"
+block "Phone"
 
 case "$PREFIX" in
   *com.termux*) ;;
   *)
-    bad "not running in Termux (\$PREFIX='$PREFIX')" "run this inside the Termux app (F-Droid/GitHub build)"
+    bad "Termux" "Not running in it (\$PREFIX='$PREFIX')" "run this inside the Termux app (F-Droid/GitHub build)"
     exit 1
     ;;
 esac
@@ -88,7 +91,7 @@ arch=$(uname -m)
 case "$arch" in
   aarch64 | arm64) ;;
   *)
-    bad "unsupported architecture '$arch'" "only aarch64 devices are supported"
+    bad "Architecture" "$arch is not supported" "only aarch64 devices are supported"
     exit 1
     ;;
 esac
@@ -109,52 +112,47 @@ rootfs_mb=$(du -sm "${PD_BASE:-$PREFIX/var/lib/proot-distro}" 2>/dev/null | awk 
 pd_ver=$(dpkg-query -W -f='${Version}' proot-distro 2>/dev/null)
 [ -z "$pd_ver" ] && command -v proot-distro >/dev/null 2>&1 && pd_ver=installed
 
-printf '%s' "$UI_CLR"
-row Phone "${brand:-?} ${model:-?}"
-row Android "${android:-?} (API ${sdk:-?}), ${rom:-ROM unknown}"
-row Chip "${soc:-unknown}, $arch, ${cores:-?} cores"
-row Memory "${ram_total:-?} MB RAM (${ram_avail:-?} MB available), swap ${swap_total:-0} MB"
-row Storage "${free_mb:-?} MB free where Termux lives; proot-distro uses ${rootfs_mb:-0} MB now"
-row Termux "${TERMUX_VERSION:-version unknown}, proot-distro ${pd_ver:-not installed}"
+info "Model" "${brand:-?} ${model:-?}"
+info "Android" "${android:-?} (API ${sdk:-?})"
+info "System" "${rom:-unknown}"
+info "Chip" "${soc:-unknown} ($arch)"
+info "Cores" "${cores:-?}"
+info "RAM" "${ram_total:-?} MB (${ram_avail:-?} MB free)"
+info "Swap" "${swap_total:-0} MB"
+info "Storage" "${free_mb:-?} MB free"
 
-head_ "Will it run smoothly?"
+block "Termux"
+info "Version" "${TERMUX_VERSION:-unknown}"
+info "PRoot-Distro" "${pd_ver:-not installed}"
+info "Debian" "${rootfs_mb:-0} MB used"
+
+block "Performance"
 
 if [ -n "${ram_total:-}" ]; then
   if [ "$ram_total" -lt 3000 ]; then
-    warn "${ram_total} MB RAM is low" "Claude Code plus Android itself may get killed under memory pressure; close other apps, expect slowness."
+    warn "RAM" "Low" "Claude Code plus Android itself may get killed under memory pressure; close other apps, expect slowness."
   elif [ "$ram_total" -lt 5000 ]; then
-    ok "${ram_total} MB RAM: fine for one session, close heavy apps first"
+    ok "RAM" "Fine for one session, close heavy apps first"
   else
-    ok "${ram_total} MB RAM: plenty"
+    ok "RAM" "Plenty"
   fi
 fi
 if [ -n "${ram_avail:-}" ] && [ "$ram_avail" -lt 1200 ]; then
-  warn "only ${ram_avail} MB RAM free right now" "Close background apps before starting a long session."
+  warn "Free RAM" "Only ${ram_avail} MB right now" "Close background apps before starting a long session."
 fi
 
 if [ -n "${free_mb:-}" ]; then
   if [ "$free_mb" -lt 2000 ]; then
-    warn "${free_mb} MB free storage" "A fresh install needs roughly 2 GB; free some space."
+    warn "Storage" "Low" "A fresh install needs roughly 2 GB; free some space."
   else
-    ok "${free_mb} MB free storage"
+    ok "Storage" "Plenty"
   fi
 fi
 
 if [ -n "${cores:-}" ] && [ "$cores" -lt 4 ]; then
-  warn "${cores} CPU cores" "Startup and tool runs will feel slow under proot."
+  warn "CPU" "Only ${cores} cores" "Startup and tool runs will feel slow under proot."
 elif [ -n "${cores:-}" ]; then
-  ok "${cores} CPU cores"
-fi
-
-if [ -n "${sdk:-}" ] && [ "$sdk" -ge 31 ] 2>/dev/null; then
-  note "Android ${android:-12+} can kill Termux's background processes (phantom process killer)" "If sessions die while the screen is off, run termux-wake-lock before a long session."
-fi
-if [ -n "${brand:-}" ]; then
-  case "$(printf '%s' "$brand" | tr 'A-Z' 'a-z')" in
-    xiaomi | redmi | poco | oppo | realme | oneplus | vivo | huawei | honor)
-      note "${brand} phones are aggressive about killing background apps" "Settings > Apps > Termux > Battery > No restrictions, and lock Termux in Recents."
-      ;;
-  esac
+  ok "CPU" "Good"
 fi
 
 if command -v proot-distro >/dev/null 2>&1 && [ -x "$PREFIX/bin/claude" ]; then
@@ -164,14 +162,14 @@ if command -v proot-distro >/dev/null 2>&1 && [ -x "$PREFIX/bin/claude" ]; then
   t1=$(now_ms)
   ms=$((t1 - t0))
   if [ -z "$v" ]; then
-    bad "claude did not answer inside Debian" "run: claude-termux doctor"
+    bad "Claude Code" "Does not start" "run: claude-termux doctor"
   elif [ "$ms" -gt 8000 ]; then
-    warn "claude --version took ${ms} ms ($v)" "Slow start; the phone is busy or storage is slow."
+    warn "Claude Code" "Starts in ${ms} ms" "Slow start; the phone is busy or storage is slow."
   else
-    ok "claude --version in ${ms} ms ($v)"
+    ok "Claude Code" "Starts in ${ms} ms"
   fi
 else
-  warn "claude-termux is not installed yet" "Checks above still apply; install first to time the startup."
+  warn "Claude Code" "Not installed yet"
 fi
 
 if [ "$NET_TEST" != "0" ] && command -v curl >/dev/null 2>&1; then
@@ -180,27 +178,37 @@ if [ "$NET_TEST" != "0" ] && command -v curl >/dev/null 2>&1; then
     secs=$(curl -s -o /dev/null -m 8 -w '%{time_total}' "https://$host" 2>/dev/null)
     code=$?
     if [ "$code" -ne 0 ]; then
-      warn "could not reach $host" "Check your connection; Claude Code needs it to log in and to answer."
+      warn "$host" "Not reachable" "Check your connection; Claude Code needs it to log in and to answer."
     else
       ms=$(printf '%s' "$secs" | awk '{ printf "%d", $1 * 1000 }')
       if [ "$ms" -gt 2500 ]; then
-        warn "$host answered in ${ms} ms" "Slow connection; replies will lag."
+        warn "$host" "${ms} ms" "Slow connection; replies will lag."
       else
-        ok "$host answered in ${ms} ms"
+        ok "$host" "${ms} ms"
       fi
     fi
   done
 fi
 
-printf '\n  '
-if [ "$BADS" -gt 0 ]; then
-  printf '%sSomething is broken%s, see the ✗ line above\n' "$C_BAD" "$C_OFF"
-elif [ "$WARNS" -eq 0 ]; then
-  printf '%sLooks good%s, Claude Code should run smoothly\n' "$C_OK" "$C_OFF"
-elif [ "$WARNS" -le 2 ]; then
-  printf '%sShould work%s, see the ! lines above\n' "$C_WARN" "$C_OFF"
-else
-  printf '%sExpect rough edges%s (%s ! lines above)\n' "$C_WARN" "$C_OFF" "$WARNS"
+block "Tips"
+if [ -n "${sdk:-}" ] && [ "$sdk" -ge 31 ] 2>/dev/null; then
+  info "Long Sessions" "Run termux-wake-lock first" "Android ${android:-12+} can kill Termux in the background"
 fi
-printf '  %s%s%s\n' "$C_DIM" "$(wrap 2 "The limits used here are rough guesses.")" "$C_OFF"
+case "$(printf '%s' "$brand" | tr 'A-Z' 'a-z')" in
+  xiaomi | redmi | poco | oppo | realme | oneplus | vivo | huawei | honor)
+    info "Battery" "Settings > Apps > Termux > Battery > No restrictions" "${brand} phones kill background apps quickly"
+    info "Recents" "Lock Termux there"
+    ;;
+esac
+info "These Limits" "Rough guesses"
+
+if [ "$BADS" -gt 0 ]; then
+  block "Something Is Broken" "$C_BAD"
+elif [ "$WARNS" -eq 0 ]; then
+  block "Runs Smoothly" "$C_OK"
+elif [ "$WARNS" -le 2 ]; then
+  block "Should Work" "$C_WARN"
+else
+  block "Expect Rough Edges" "$C_WARN"
+fi
 exit 0

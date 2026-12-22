@@ -4,6 +4,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-22
+
+### Added
+- `test.sh`: tests the commands in a temporary folder with fake downloads and, in Termux, checks the real install read-only. Writes `logs/test.log`, `logs/error.log` and `logs/device.log`.
+
+### Changed
+- `claude-termux --help` is grouped like the menu, in aligned columns that fit a phone screen. An unknown command prints one line that points to it instead of the whole help.
+- Output looks like Claude Code's own: a `●` per group and one `Name — State` line for each thing under it. While something runs, its latest output and a `✶ Working…` line with the time are shown.
+
 ## [0.9.0] - 2026-12-22
 
 ### Added

@@ -10,7 +10,7 @@ PREFIX="${PREFIX:-}"
 DISTRO="debian"
 PD_BASE="${PD_BASE:-$PREFIX/var/lib/proot-distro}"
 
-UI_COLS="" UI_CLR=""
+UI_COLS="" UI_CLR="" corner=" "
 if [ -t 1 ]; then
   { UI_COLS=$(stty size <&3 2>/dev/null); } 3>&1
   UI_COLS=${UI_COLS#* }
@@ -22,7 +22,7 @@ if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
   C_ACC=$(printf '\033[38;5;173m') C_DIM=$(printf '\033[90m') C_BOLD=$(printf '\033[1m') C_OFF=$(printf '\033[0m')
   C_OK=$(printf '\033[32m') C_WARN=$(printf '\033[33m') C_BAD=$(printf '\033[31m')
 else
-  C_ACC="" C_DIM="" C_BOLD="" C_OFF="" C_OK="" C_WARN="" C_BAD=""
+  C_ACC="" C_DIM="" C_BOLD="" C_OFF="" C_OK="" C_WARN="! " C_BAD="✗ "
 fi
 
 # wrap INDENT TEXT: later lines are indented so they line up with the first
@@ -33,13 +33,25 @@ wrap() {
     printf '%s' "$2" | fold -s -w $((UI_COLS - $1)) | sed "2,\$s/^/$(printf '%*s' "$1" '')/"
   fi
 }
-title() { printf '\n%s✻%s %s%s%s\n\n' "$C_ACC" "$C_OFF" "$C_BOLD" "$*" "$C_OFF"; }
-ok() { printf '%s  %s✓%s %s\n' "$UI_CLR" "$C_OK" "$C_OFF" "$(wrap 4 "$*")"; }
-note() { printf '  %s•%s %s\n' "$C_DIM" "$C_OFF" "$(wrap 4 "$*")"; }
-warn() { printf '  %s!%s %s\n' "$C_WARN" "$C_OFF" "$(wrap 4 "$*")"; }
-# ask QUESTION: true only if the answer is yes
+# block TEXT [COLOUR]: a ● with a blank line above it; the lines after it hang under it
+block() {
+  printf '%s\n%s●%s %s%s%s\n' "$UI_CLR" "${2:-$C_ACC}" "$C_OFF" "$C_BOLD" "$(wrap 2 "$1")" "$C_OFF"
+  corner=⎿
+}
+# line COLOUR NAME STATE [HINT]: "NAME — STATE"
+line() {
+  text=$(wrap 5 "$2 — $3")
+  printf '%s  %s%s%s  %s%s—%s %s%s%s\n' "$UI_CLR" "$C_DIM" "$corner" "$C_OFF" \
+    "${text%%— *}" "$C_DIM" "$C_OFF" "$1" "${text#*— }" "$C_OFF"
+  corner=" "
+  [ -z "${4:-}" ] || printf '       %s%s%s\n' "$C_DIM" "$(wrap 7 "$4")" "$C_OFF"
+}
+info() { line "" "$@"; }
+ok() { line "$C_OK" "$@"; }
+warn() { line "$C_WARN" "$@"; }
+# ask: true only if the answer is yes
 ask() {
-  printf '    %s\n    %s›%s ' "$(wrap 4 "$1")" "$C_ACC" "$C_OFF"
+  printf '     Type "yes" to remove, Enter to keep\n     %s›%s ' "$C_ACC" "$C_OFF"
   answer=""
   # -r is not enough: /dev/tty can be readable yet unopenable (no controlling tty).
   if (: </dev/tty) 2>/dev/null; then
@@ -74,42 +86,41 @@ case "$PREFIX" in
     ;;
 esac
 
-title "Uninstall claude-termux"
-
+block "Uninstall"
 if [ -e "$LAUNCHER" ]; then
   if grep -q 'claude-termux launcher' "$LAUNCHER" 2>/dev/null; then
     rm -f "$LAUNCHER"
-    ok "Command claude removed"
+    ok "claude" "Removed"
     if [ -e "$LAUNCHER.bak" ]; then
       mv "$LAUNCHER.bak" "$LAUNCHER"
-      ok "Your previous $LAUNCHER is back"
+      ok "Old claude Command" "Restored"
     fi
   else
-    note "Leaving $LAUNCHER, claude-termux did not create it"
+    info "claude" "Left alone, not ours"
   fi
 else
-  note "No launcher at $LAUNCHER"
+  info "claude" "Not there"
 fi
 
 for tool in claude-here claude-termux; do
   dest="$PREFIX/bin/$tool"
   if [ -e "$dest" ] && grep -q 'claude-termux launcher' "$dest" 2>/dev/null; then
     rm -f "$dest"
-    ok "Command $tool removed"
+    ok "$tool" "Removed"
   fi
 done
 if [ "$(readlink "$PREFIX/bin/claux")" = claude-termux ]; then
   rm -f "$PREFIX/bin/claux"
-  ok "Command claux removed"
+  ok "claux" "Removed"
 fi
 # Termux colours written by `claude-termux style theme` (only if still ours).
 COLORS="${TERMUX_DIR:-${HOME:-}/.termux}/colors.properties"
 if [ -f "$COLORS" ] && grep -q '^# claude-termux style: ' "$COLORS" 2>/dev/null; then
   rm -f "$COLORS"
-  ok "Colours removed"
+  ok "Colours" "Removed"
   if [ -e "$COLORS.claude-termux.bak" ]; then
     mv "$COLORS.claude-termux.bak" "$COLORS"
-    ok "Your previous colours are back"
+    ok "Old Colours" "Restored"
   fi
 fi
 # This script may be running from the copy in $SHARE; sh keeps its open file, so removing it is safe.
@@ -117,38 +128,43 @@ rm -rf "$PREFIX/share/claude-termux"
 
 if [ -e "$CONF" ]; then
   rm -f "$CONF"
-  ok "Settings removed"
+  ok "Settings" "Removed"
 fi
 
 REMOVE_PD=0
 if command -v proot-distro >/dev/null 2>&1 && distro_installed; then
-  printf '\n'
-  warn "Debian is still installed. Removing it deletes EVERYTHING inside it: Claude Code, its login, any files you kept there."
-  if ask 'Type "yes" to remove it, anything else to keep it.'; then
+  block "Remove Debian Too?" "$C_WARN"
+  line "$C_BAD" "Claude Code" "Will be deleted"
+  line "$C_BAD" "Its Login" "Will be deleted"
+  line "$C_BAD" "Your Files in Debian" "Will be deleted"
+  if ask; then
     proot-distro remove "$DISTRO"
-    ok "Debian removed"
+    ok "Debian" "Removed"
     REMOVE_PD=1
   else
-    note "Debian kept. To remove it later: proot-distro remove $DISTRO"
+    ok "Debian" "Kept"
+    info "Remove Later" "proot-distro remove $DISTRO"
   fi
 else
-  note "No Debian container found"
+  info "Debian" "Not installed"
   REMOVE_PD=1
 fi
 
 if [ "$REMOVE_PD" = 1 ] && command -v proot-distro >/dev/null 2>&1; then
-  printf '\n'
-  warn "claude-termux no longer needs proot-distro. Keep it if you use it for other distros."
-  if ask 'Type "yes" to remove the package, anything else to keep it.'; then
-    pkg uninstall -y proot-distro || warn "Could not remove proot-distro. Run: pkg uninstall proot-distro"
+  block "Remove PRoot-Distro Too?" "$C_WARN"
+  info "Claude-Termux" "No longer needs it"
+  info "Other Distros" "Need it, if you have any"
+  if ask; then
+    pkg uninstall -y proot-distro || warn "proot-distro" "Could not remove it" "Run: pkg uninstall proot-distro"
   else
-    note "proot-distro kept. To remove it later: pkg uninstall proot-distro"
+    ok "PRoot-Distro" "Kept"
+    info "Remove Later" "pkg uninstall proot-distro"
   fi
 fi
 
 for p in gum dialog; do
   if command -v "$p" >/dev/null 2>&1; then
-    pkg uninstall -y "$p" || warn "Could not remove $p. Run: pkg uninstall $p"
+    pkg uninstall -y "$p" || warn "$p" "Could not remove it" "Run: pkg uninstall $p"
   fi
 done
-printf '\n  %sUninstalled%s\n' "$C_OK" "$C_OFF"
+block "Uninstalled" "$C_OK"

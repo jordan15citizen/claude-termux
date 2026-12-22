@@ -12,7 +12,7 @@
 set -eu
 
 # Installer version (semver). Keep in step with the VERSION file and CHANGELOG.md.
-CLAUDE_TERMUX_VERSION="0.9.0"
+CLAUDE_TERMUX_VERSION="0.9.1"
 
 # Pinned to a build seen working, because some builds crash on arm64 under PRoot
 # (2.1.347 to 2.1.353: oven-sh/bun#50912, anthropics/claude-code#117449).
@@ -100,7 +100,6 @@ if [ -z "$SRC" ]; then
   [ -f "$SRC/lib/distro-setup.sh" ] || die "payload is missing lib/distro-setup.sh"
 fi
 . "$SRC/lib/ui.sh"
-title "Installing claude-termux $CLAUDE_TERMUX_VERSION"
 
 STAGE="$WORK/stage"
 mkdir -p "$STAGE/patches.d"
@@ -112,21 +111,22 @@ if [ -d "$SRC/patches" ]; then
 fi
 
 if command -v proot-distro >/dev/null 2>&1; then
-  ok "proot-distro already installed"
+  block "Setup"
 else
-  step "Installing proot-distro"
+  block "Installing PRoot-Distro"
   pkg install -y proot-distro || die "could not install proot-distro (try: pkg update)"
-  ok "proot-distro installed"
+  block "Setup"
 fi
 
-if distro_installed; then
-  ok "Debian already installed, keeping it"
-else
-  step "Installing Debian (this downloads a few hundred MB)"
+ok "PRoot-Distro" "Installed"
+
+if ! distro_installed; then
+  block "Installing Debian (a few hundred MB)"
   proot-distro install "$DISTRO" ||
     die "could not install $DISTRO. If it says the container exists or is incomplete, check 'proot-distro list' and, only if it is broken, 'proot-distro remove $DISTRO' then re-run."
-  ok "Debian installed"
+  block "Setup"
 fi
+ok "Debian" "Installed"
 
 waiting "Opening Debian"
 # Bound onto /mnt, which already exists in the rootfs. stdin is /dev/null so a
@@ -143,7 +143,7 @@ if { [ -e "$LAUNCHER" ] || [ -L "$LAUNCHER" ]; } && ! grep -q 'claude-termux lau
     bak="$LAUNCHER.bak.$n"
   done
   mv "$LAUNCHER" "$bak"
-  warn "Your existing $LAUNCHER was moved to $bak"
+  warn "Old claude Command" "Moved to $bak"
 fi
 
 if [ "$PINNED" -eq 1 ]; then
@@ -166,7 +166,7 @@ SHARE="$PREFIX/share/claude-termux"
 for tool in claude-here claude-termux; do
   dest="$PREFIX/bin/$tool"
   if { [ -e "$dest" ] || [ -L "$dest" ]; } && ! grep -q 'claude-termux launcher' "$dest" 2>/dev/null; then
-    warn "$dest exists and is not ours; leaving it, not writing $tool"
+    warn "$tool" "Left alone, $dest is not ours"
   else
     sed -e "s|@PREFIX@|$PREFIX|g" -e "s|@DISTRO@|$DISTRO|g" -e "s|@ENVARGS@|$ENVARGS|g" \
       -e "s|@VERSION@|$CLAUDE_TERMUX_VERSION|g" -e "s|@REPO@|$REPO|g" \
@@ -178,10 +178,10 @@ done
 claux="$PREFIX/bin/claux"
 if [ "$(readlink "$claux")" = claude-termux ] || { ! [ -e "$claux" ] && ! [ -L "$claux" ]; }; then
   ln -sf claude-termux "$claux"
-  short=" (short: claux)"
+  menu=claux
 else
-  short=""
-  warn "$claux exists and is not ours; leaving it"
+  menu=claude-termux
+  warn "claux" "Left alone, $claux is not ours"
 fi
 
 # Keep a copy of the scripts so `claude-termux doctor|install|uninstall` work offline.
@@ -200,22 +200,20 @@ mkdir -p "$(dirname "$CONF")"
 printf 'CLAUDE_VERSION=%s\nDISTRO=%s\nCLAUDE_TERMUX_VERSION=%s\n' "$CLAUDE_VERSION" "$DISTRO" "$CLAUDE_TERMUX_VERSION" >"$CONF"
 [ -z "$KEEP_PIN" ] || printf 'KEEP_PIN=1\n' >>"$CONF"
 
-ok "Commands ready: claude, claude-here, claude-termux$short"
-
-if [ "$PINNED" -eq 1 ]; then
-  updates="off, locked to this version. To change: claude-termux unlock-pin"
-else
-  updates="on, Claude Code updates itself. To stop: claude-termux lock-pin"
-fi
-head_ "Done"
-row Claude "$CLAUDE_VERSION, inside Debian"
-row Updates "$updates"
-
-item() { printf '  %s%s%s  %s\n' "$C_ACC" "$1" "$C_OFF" "$(wrap 5 "$2")"; }
+block "Claude Code / Claude-Termux" "$C_OK"
+info "Code Version" "$(cat "$STAGE/version")"
+info "Termux Version" "$CLAUDE_TERMUX_VERSION"
+if [ "$PINNED" -eq 1 ]; then info "Updates" "Off"; else info "Updates" "On"; fi
 [ -z "$saved" ] || exit 0
-head_ "Next"
-item 1 "Run claude. The first time, open the link it prints in your browser and paste the code back. Only Claude Code sees your login."
-item 2 "To work on a Termux folder, cd into it and run claude-here. Plain claude only sees Debian's files."
-item 3 "Before a long session, run termux-wake-lock."
-item 4 "Xiaomi, Redmi, POCO: Settings > Apps > Termux > Battery > No restrictions, and lock Termux in Recents."
-item 5 "Something wrong? Run claude-termux doctor."
+
+block "Commands"
+info "claude" "Claude Code in Debian"
+info "claude-here" "Claude Code in the folder you are in"
+info "$menu" "The menu"
+
+block "Next"
+info "Log In" "Run claude, open the link it prints, paste the code back"
+info "Your Files" "cd into a Termux folder, then run claude-here"
+info "Long Sessions" "Run termux-wake-lock first"
+info "Xiaomi, Redmi, POCO" "Settings > Apps > Termux > Battery > No restrictions"
+info "Problems" "Run claude-termux doctor"

@@ -61,11 +61,12 @@ Changes to `install.sh`, `doctor.sh` or `uninstall.sh` follow the same rules. If
 ## Checks to run before opening a PR
 
 ```sh
-find . -name '*.sh' -exec sh -n {} \; -exec dash -n {} \;   # no output = ok
-find . -name '*.sh' -exec shellcheck -s sh {} +
+sh test.sh
 ```
 
-Test logic with stubs for `proot-distro`, `curl` and `apt-get` when you cannot test on a device, and say so in the PR.
+It runs every command in a temporary folder with fake `pkg`, `apt-get`, `curl` and `proot-distro`, so it is safe on any machine and leaves your install alone. In Termux it also checks your real install, read-only. It writes `logs/test.log` (everything), `logs/error.log` (failed checks only) and, in Termux, `logs/device.log` (phone and install). Attach them to a bug report or PR; they contain your phone model and folder paths, no logins. It runs shellcheck too if you have it (`pkg install shellcheck`).
+
+If you could not run it on a device, say so in the PR.
 
 ## Updating the pin
 

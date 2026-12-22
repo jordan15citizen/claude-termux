@@ -22,11 +22,13 @@ for p in curl ca-certificates git ripgrep; do
 done
 if [ -n "$missing" ]; then
   export DEBIAN_FRONTEND=noninteractive
-  busy "Updating Debian's package list" apt-get update -y || exit 1
-  # shellcheck disable=SC2086
-  busy "Installing Debian packages:$missing" apt-get install -y --no-install-recommends $missing || exit 1
+  install_packages() {
+    # shellcheck disable=SC2086
+    apt-get update -y && apt-get install -y --no-install-recommends $missing
+  }
+  busy "Debian Packages" "Installing" "Installed" install_packages || exit 1
 else
-  ok "Debian packages already there"
+  ok "Debian Packages" "Installed"
 fi
 
 installed=""
@@ -56,22 +58,23 @@ if [ -z "$installed" ] || [ "$installed" != "$want" ] || [ -n "${CLAUDE_FORCE:-}
     latest) set -- ;;
     *) set -- "$CLAUDE_VERSION" ;;
   esac
-  busy "Installing Claude Code $CLAUDE_VERSION (official installer)" bash "$tmp" "$@" || exit 1
+  busy "Claude Code" "Installing" "Installed" bash "$tmp" "$@" || exit 1
 else
-  ok "Claude Code is already on $installed, skipping"
+  ok "Claude Code" "Installed"
 fi
 
 # Patch hooks: one fix per file, run in name order. See CONTRIBUTING.md.
 if [ -d "$HERE/patches.d" ]; then
   for p in "$HERE"/patches.d/*.sh; do
     [ -f "$p" ] || continue
-    busy "Applying patch $(basename "$p")" sh "$p" || exit 1
+    busy "Patch $(basename "$p" .sh)" "Applying" "Applied" sh "$p" || exit 1
   done
 fi
 
 if [ -x "$CLAUDE_BIN" ]; then
-  waiting "Starting Claude Code once"
-  ok "Claude Code answers: $("$CLAUDE_BIN" --version 2>&1 | head -n 1)"
+  waiting "Starting Claude Code"
+  # install.sh reads this
+  "$CLAUDE_BIN" --version 2>/dev/null | sed 's/ .*//; q' >"$HERE/version"
 else
   die "$CLAUDE_BIN missing after install"
 fi

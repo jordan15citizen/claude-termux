@@ -99,20 +99,24 @@ add_block() {
 
 # Termux's own shell: prompt and tools through pkg, same files as in Debian.
 apply_termux() {
-  if [ -z "${STYLE_SKIP_PKG:-}" ]; then
-    missing=""
-    for p in starship eza bat zoxide; do
-      dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"
+  missing=""
+  for p in starship eza bat zoxide; do
+    dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"
+  done
+  if [ -z "${STYLE_SKIP_PKG:-}" ] && [ -n "$missing" ]; then
+    block "Installing Termux Tools"
+    failed=" "
+    for p in $missing; do
+      pkg install -y "$p" || failed="$failed$p "
     done
-    if [ -n "$missing" ]; then
-      for p in $missing; do
-        step "Installing $p in Termux"
-        pkg install -y "$p" || warn "could not install $p, skipping it"
-      done
-    else
-      ok "Termux packages already there"
-    fi
   fi
+  block "Termux Shell"
+  for p in starship eza bat zoxide; do
+    case "${failed:-}" in
+      *" $p "*) warn "$p" "Could not install it" ;;
+      *) ok "$p" "Installed" ;;
+    esac
+  done
   mkdir -p "$TCFG"
   cp "$SRC/style-shell.sh" "$TCFG/style.sh"
   cp "$SRC/style-starship.toml" "$TCFG/starship.toml"
@@ -121,15 +125,18 @@ apply_termux() {
   if [ -f "$HOME/.zshrc" ] || command -v zsh >/dev/null 2>&1; then
     add_block "$HOME/.zshrc"
   fi
-  ok "Termux shell styled; open a new session to see it"
+  ok "Style" "On"
+  info "To See It" "Open a new session"
 }
 
 undo_termux() {
+  block "Termux Shell"
   strip_block "$HOME/.bashrc"
   strip_block "$HOME/.zshrc"
   rm -f "$TCFG/style.sh" "$TCFG/starship.toml"
   rmdir "$TCFG" 2>/dev/null || true
-  ok "Termux: style removed from ~/.bashrc and ~/.zshrc (installed packages stay)"
+  ok "Style" "Removed"
+  info "Packages" "Kept"
 }
 
 reload() {
@@ -139,6 +146,7 @@ reload() {
 }
 
 apply_theme() {
+  block "Colours"
   mkdir -p "$TERMUX_DIR"
   if [ -f "$COLORS" ] && ! grep -q "^$MARK_ANY" "$COLORS" 2>/dev/null; then
     bak="$COLORS.claude-termux.bak"
@@ -148,37 +156,35 @@ apply_theme() {
       bak="$COLORS.claude-termux.bak.$n"
     done
     mv "$COLORS" "$bak"
-    ok "Your old colours are kept in $bak"
+    info "Old Colours" "Kept in $bak"
   fi
   cp "$SRC/style-colors-$THEME.properties" "$COLORS"
-  ok "Colours set to $THEME (background $(sed -n 's/^background=//p' "$COLORS"))"
+  ok "Theme" "$THEME"
+  info "Background" "$(sed -n 's/^background=//p' "$COLORS")"
   if command -v termux-reload-settings >/dev/null 2>&1; then
     reload
   else
-    warn "termux-reload-settings not found: swipe Termux away from Recents and reopen it"
+    warn "Reload" "Swipe Termux away from Recents and reopen it"
   fi
-  [ "$THEME" != amoled ] || warn "Background still not black? Termux:Styling or a Claude Code theme may be overriding it"
+  [ "$THEME" != amoled ] || info "Not Black?" "Termux:Styling or a Claude Code theme may be overriding it"
 }
 
 undo_theme() {
+  block "Colours"
   if [ -f "$COLORS" ] && grep -q "^$MARK_ANY" "$COLORS" 2>/dev/null; then
     rm -f "$COLORS"
-    ok "Colours removed"
+    ok "Theme" "Removed"
     if [ -e "$COLORS.claude-termux.bak" ]; then
       mv "$COLORS.claude-termux.bak" "$COLORS"
-      ok "Your previous colours are back"
+      ok "Old Colours" "Restored"
     fi
     reload
   else
-    ok "No claude-termux colours to remove"
+    info "Theme" "None of ours"
   fi
 }
 
 what="${1:-all}"
-case "$what" in
-  undo) title "Undo all styling" ;;
-  all | prompt | tools | termux | theme) title "Prettier terminal" ;;
-esac
 case "$what" in
   all)
     run_distro apply "prompt tools"

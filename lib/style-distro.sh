@@ -18,6 +18,7 @@ BEGIN='# >>> claude-termux style >>>'
 END='# <<< claude-termux style <<<'
 
 . "$SRC/ui.sh"
+block "Debian Shell"
 
 # Drop our marked block from ~/.bashrc, leaving everything else untouched.
 strip_block() {
@@ -32,7 +33,8 @@ if [ "$ACTION" = "undo" ]; then
   strip_block
   rm -f "$CFG/style.sh" "$CFG/starship.toml"
   rmdir "$CFG" 2>/dev/null || true
-  ok "Debian: style removed from ~/.bashrc (installed packages stay)"
+  ok "Style" "Removed"
+  info "Packages" "Kept"
   exit 0
 fi
 
@@ -53,10 +55,10 @@ for p in $pkgs; do
 done
 if [ -z "${STYLE_SKIP_APT:-}" ] && [ -n "$missing" ]; then
   export DEBIAN_FRONTEND=noninteractive
-  busy "Updating Debian's package list" apt-get update -y || exit 1
+  busy "Package List" "Updating" "Updated" apt-get update -y || exit 1
   # One at a time: a package missing from this Debian release must not block the others.
   for p in $missing; do
-    busy "Installing $p in Debian" apt-get install -y --no-install-recommends "$p" || warn "skipping $p"
+    busy "$p" "Installing" "Installed" apt-get install -y --no-install-recommends "$p" || warn "$p" "Skipped"
   done
 fi
 
@@ -74,4 +76,5 @@ fi
   printf '[ -f "$HOME/.config/claude-termux/style.sh" ] && . "$HOME/.config/claude-termux/style.sh"\n'
   printf '%s\n' "$END"
 } >>"$RC"
-ok "Debian shell styled; open a new one to see it (proot-distro login debian)"
+ok "Style" "On"
+info "To See It" "proot-distro login debian"

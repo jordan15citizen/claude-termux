@@ -24,7 +24,7 @@ LAUNCHER="$PREFIX/bin/claude"
 CONF="$PREFIX/etc/claude-termux.conf"
 FAILS=0
 
-UI_COLS="" UI_CLR=""
+UI_COLS="" UI_CLR="" corner=" "
 if [ -t 1 ]; then
   { UI_COLS=$(stty size <&3 2>/dev/null); } 3>&1
   UI_COLS=${UI_COLS#* }
@@ -36,7 +36,7 @@ if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
   C_ACC=$(printf '\033[38;5;173m') C_DIM=$(printf '\033[90m') C_BOLD=$(printf '\033[1m') C_OFF=$(printf '\033[0m')
   C_OK=$(printf '\033[32m') C_WARN=$(printf '\033[33m') C_BAD=$(printf '\033[31m')
 else
-  C_ACC="" C_DIM="" C_BOLD="" C_OFF="" C_OK="" C_WARN="" C_BAD=""
+  C_ACC="" C_DIM="" C_BOLD="" C_OFF="" C_OK="" C_WARN="! " C_BAD="✗ "
 fi
 
 # wrap INDENT TEXT: later lines are indented so they line up with the first
@@ -47,57 +47,67 @@ wrap() {
     printf '%s' "$2" | fold -s -w $((UI_COLS - $1)) | sed "2,\$s/^/$(printf '%*s' "$1" '')/"
   fi
 }
-title() { printf '\n%s✻%s %s%s%s\n\n' "$C_ACC" "$C_OFF" "$C_BOLD" "$*" "$C_OFF"; }
-ok() { printf '%s  %s✓%s %s\n' "$UI_CLR" "$C_OK" "$C_OFF" "$(wrap 4 "$*")"; }
-warn() { printf '%s  %s!%s %s\n' "$UI_CLR" "$C_WARN" "$C_OFF" "$(wrap 4 "$*")"; }
-fix_() { printf '    %s→%s %s\n' "$C_ACC" "$C_OFF" "$(wrap 6 "$*")"; }
+# block TEXT [COLOUR]: a ● with a blank line above it; the lines after it hang under it
+block() {
+  printf '%s\n%s●%s %s%s%s\n' "$UI_CLR" "${2:-$C_ACC}" "$C_OFF" "$C_BOLD" "$(wrap 2 "$1")" "$C_OFF"
+  corner=⎿
+}
+# line COLOUR NAME STATE [HINT]: "NAME — STATE"
+line() {
+  text=$(wrap 5 "$2 — $3")
+  printf '%s  %s%s%s  %s%s—%s %s%s%s\n' "$UI_CLR" "$C_DIM" "$corner" "$C_OFF" \
+    "${text%%— *}" "$C_DIM" "$C_OFF" "$1" "${text#*— }" "$C_OFF"
+  corner=" "
+  [ -z "${4:-}" ] || printf '       %s%s%s\n' "$C_DIM" "$(wrap 7 "$4")" "$C_OFF"
+}
+ok() { line "$C_OK" "$@"; }
+warn() { line "$C_WARN" "$@"; }
 bad() {
-  printf '%s  %s✗%s %s\n' "$UI_CLR" "$C_BAD" "$C_OFF" "$(wrap 4 "$1")"
-  fix_ "$2"
+  line "$C_BAD" "$1" "$2" "Fix: $3"
   FAILS=$((FAILS + 1))
 }
-waiting() { [ -z "$UI_COLS" ] || printf '\033[?7l  %s… %s%s\033[?7h' "$C_DIM" "$*" "$C_OFF"; }
+waiting() { [ -z "$UI_COLS" ] || printf '\033[?7l  %s%s  %s…%s\033[?7h' "$C_DIM" "$corner" "$*" "$C_OFF"; }
 
-title "Check my install"
-
+block "Setup"
 case "$PREFIX" in
-  *com.termux*) ok "Running in Termux" ;;
+  *com.termux*) ok "Termux" "Running" ;;
   *)
-    bad "Not running in Termux (\$PREFIX='$PREFIX')" "run this inside the Termux app (F-Droid/GitHub build)"
+    bad "Termux" "Not running in it (\$PREFIX='$PREFIX')" "run this inside the Termux app (F-Droid/GitHub build)"
     exit 1
     ;;
 esac
 
 arch=$(uname -m)
 case "$arch" in
-  aarch64 | arm64) ok "Architecture $arch" ;;
-  *) bad "Unsupported architecture '$arch'" "only aarch64 devices are supported" ;;
+  aarch64 | arm64) ok "Architecture" "$arch" ;;
+  *) bad "Architecture" "$arch is not supported" "only aarch64 devices are supported" ;;
 esac
 
 if command -v proot-distro >/dev/null 2>&1; then
-  ok "proot-distro installed"
+  ok "PRoot-Distro" "Installed"
   HAVE_PD=1
 else
-  bad "proot-distro missing" "pkg install -y proot-distro   (or re-run ./install.sh)"
+  bad "PRoot-Distro" "Missing" "pkg install -y proot-distro   (or re-run ./install.sh)"
   HAVE_PD=0
 fi
 
 waiting "Looking for Debian"
 if [ "$HAVE_PD" -eq 1 ] && distro_installed; then
-  ok "Debian installed"
+  ok "Debian" "Installed"
   HAVE_DEB=1
 else
-  bad "Debian not installed (not listed by proot-distro, no rootfs under $PD_BASE)" "proot-distro install debian   (or re-run ./install.sh). If it says the container exists but is broken: proot-distro remove debian, then re-run"
+  bad "Debian" "Missing (not listed by proot-distro, no rootfs under $PD_BASE)" "proot-distro install debian   (or re-run ./install.sh). If it says the container exists but is broken: proot-distro remove debian, then re-run"
   HAVE_DEB=0
 fi
 
+block "Claude Code"
 waiting "Looking inside Debian"
 # Ask the container itself, so this works with any proot-distro storage layout.
 if [ "$HAVE_DEB" -eq 1 ] && proot-distro login "$DISTRO" -- test -x /root/.local/bin/claude </dev/null >/dev/null 2>&1; then
-  ok "Claude Code is in Debian"
+  ok "Claude Code" "Installed"
   HAVE_BIN=1
 else
-  bad "Claude Code missing in Debian" "re-run ./install.sh (add CLAUDE_FORCE=1 to force a reinstall)"
+  bad "Claude Code" "Missing in Debian" "re-run ./install.sh (add CLAUDE_FORCE=1 to force a reinstall)"
   HAVE_BIN=0
 fi
 
@@ -111,10 +121,9 @@ if [ "$HAVE_BIN" -eq 1 ] && [ "$HAVE_PD" -eq 1 ]; then
     # proot-distro may print warnings before the version; show the version line.
     VLINE=$(printf '%s\n' "$out" | grep '^[0-9]' | head -n 1)
     [ -n "$VLINE" ] || VLINE=$(printf '%s\n' "$out" | head -n 1)
-    ok "Claude Code answers: $VLINE"
-    warn "--version succeeds even on builds that crash in the TUI (Bun 1.5.0 bug); see README troubleshooting if 'claude' panics"
+    ok "Code Version" "${INSTALLED:-$VLINE}"
   else
-    bad "claude --version failed (exit $rc): $(printf '%s\n' "$out" | head -n 1)" "re-run: CLAUDE_FORCE=1 ./install.sh"
+    bad "Code Version" "Did not start, exit code $rc: $(printf '%s\n' "$out" | head -n 1)" "re-run: CLAUDE_FORCE=1 ./install.sh"
   fi
 fi
 
@@ -123,49 +132,59 @@ if [ -f "$CONF" ]; then
   PINNED=$(sed -n 's/^CLAUDE_VERSION=//p' "$CONF" | head -n 1)
 fi
 if [ -z "$PINNED" ]; then
-  bad "No install state found ($CONF)" "run ./install.sh"
+  bad "Settings" "Missing ($CONF)" "run ./install.sh"
 else
   case "$PINNED" in
-    latest | stable) ok "Version not locked (follows $PINNED)" ;;
+    latest | stable) ok "Lock" "Off, follows $PINNED" ;;
     *)
       if [ -z "$INSTALLED" ]; then
-        warn "Cannot compare: installed version unknown (pin is $PINNED)"
+        warn "Lock" "$PINNED, but the installed version is unknown"
       elif [ "$INSTALLED" = "$PINNED" ]; then
-        ok "Installed version matches pin ($PINNED)"
+        ok "Lock" "On, version matches"
       else
-        bad "Installed $INSTALLED but pin is $PINNED" "CLAUDE_FORCE=1 ./install.sh   (or CLAUDE_VERSION=$INSTALLED ./install.sh to adopt it)"
+        bad "Lock" "$PINNED, but $INSTALLED is installed" "CLAUDE_FORCE=1 ./install.sh   (or CLAUDE_VERSION=$INSTALLED ./install.sh to adopt it)"
       fi
       ;;
   esac
 fi
 
+launcher=1
 if [ -x "$LAUNCHER" ] && grep -q 'claude-termux launcher' "$LAUNCHER" 2>/dev/null; then
-  ok "Launcher present"
   case "$PINNED" in
     latest | stable | "") ;;
     *)
       if grep -q 'DISABLE_AUTOUPDATER=1' "$LAUNCHER"; then
-        ok "Auto-updater off"
+        ok "Updates" "Off"
       else
-        bad "Pinned to $PINNED but launcher does not set DISABLE_AUTOUPDATER=1" "re-run ./install.sh"
+        bad "Updates" "On, but the version is locked" "re-run ./install.sh"
       fi
       ;;
   esac
 else
-  bad "Launcher missing or not ours ($LAUNCHER)" "re-run ./install.sh"
+  launcher=""
+fi
+
+block "Commands"
+if [ -n "$launcher" ]; then
+  ok "claude" "Installed"
+else
+  bad "claude" "Missing or not ours ($LAUNCHER)" "re-run ./install.sh"
 fi
 
 # extra commands (warn only: installs from before 0.2 do not have them)
-if [ -x "$PREFIX/bin/claude-termux" ] && [ -x "$PREFIX/bin/claude-here" ]; then
-  ok "claude-termux and claude-here present"
-else
-  warn "claude-termux / claude-here missing; re-run the install one-liner to get them"
-fi
+for c in claude-termux claude-here; do
+  if [ -x "$PREFIX/bin/$c" ]; then
+    ok "$c" "Installed"
+  else
+    warn "$c" "Missing" "Re-run the install one-liner to get it"
+  fi
+done
 
-printf '\n'
 if [ "$FAILS" -eq 0 ]; then
-  printf '  %sAll checks passed%s\n' "$C_OK" "$C_OFF"
+  block "All Checks Passed" "$C_OK"
+  # --version also works on builds that crash in a session (Bun 1.5.0 bug)
+  line "" "If claude Still Panics" "See Troubleshooting in the README"
   exit 0
 fi
-printf '  %s%s failed%s, see the → lines above\n' "$C_BAD" "$FAILS" "$C_OFF"
+block "$FAILS Failed" "$C_BAD"
 exit 1

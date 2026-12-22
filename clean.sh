@@ -18,7 +18,7 @@ in_debian() { proot-distro login "$DISTRO" -- "$@" </dev/null 2>/dev/null; }
 size_kb() { du -sk "$1" 2>/dev/null | awk '{ n = $1 } END { print n + 0 }'; }
 mb() { printf '%s MB' "$((($1 + 512) / 1024))"; }
 
-title "Free up space"
+block "Free Up Space"
 freed=0
 
 cache="${PREFIX%/files/usr}/cache/apt/archives"
@@ -27,17 +27,17 @@ kb=$(size_kb "$cache")
 if pkg clean </dev/null >/dev/null 2>&1; then
   kb=$((kb - $(size_kb "$cache")))
   freed=$((freed + kb))
-  ok "Termux package downloads: $(mb "$kb")"
+  ok "Termux Packages" "$(mb "$kb") cleared"
 else
-  warn "Could not clear Termux package downloads. Run: pkg clean"
+  warn "Termux Packages" "Not cleared" "Run: pkg clean"
 fi
 
 waiting "Clearing Debian package downloads"
 if kb=$(in_debian sh -c 'du -sk /var/cache/apt/archives | cut -f 1; apt-get clean >/dev/null'); then
   freed=$((freed + kb))
-  ok "Debian package downloads: $(mb "$kb")"
+  ok "Debian Packages" "$(mb "$kb") cleared"
 else
-  warn "Could not clear Debian package downloads. Run: claude-termux doctor"
+  warn "Debian Packages" "Not cleared" "Run: claude-termux doctor"
 fi
 
 for f in "${TMPDIR:-$PREFIX/tmp}"/claude-termux.?????? "${TMPDIR:-$PREFIX/tmp}"/claude-termux-update.?????? \
@@ -46,7 +46,7 @@ for f in "${TMPDIR:-$PREFIX/tmp}"/claude-termux.?????? "${TMPDIR:-$PREFIX/tmp}"/
   kb=$(size_kb "$f")
   rm -rf "$f"
   freed=$((freed + kb))
-  ok "Leftover ${f##*/}: $(mb "$kb")"
+  ok "${f##*/}" "$(mb "$kb") cleared"
 done
 
 waiting "Looking for older Claude Code versions"
@@ -55,23 +55,26 @@ old=$(in_debian sh -c '
   cd /root/.local/share/claude/versions || exit
   keep=$(readlink /root/.local/bin/claude) && keep=${keep##*/} && [ -f "$keep" ] || exit
   for v in [0-9]*; do [ "$v" = "$keep" ] || du -sk "$v"; done') || old=""
-[ -n "$old" ] || ok "No older Claude Code versions to remove"
+[ -n "$old" ] || ok "Older Claude Code" "None"
 # shellcheck disable=SC2086
 set -- $old
 while [ "$#" -gt 0 ]; do
   kb=$1 v=$2
   shift 2
-  warn "Claude Code $v ($(mb "$kb")) is not in use. Keep it if you may need to go back to it."
-  printf '    Type "yes" to remove, Enter to keep.\n    %s›%s ' "$C_ACC" "$C_OFF"
+  block "Remove Claude Code $v?" "$C_WARN"
+  info "Size" "$(mb "$kb")"
+  info "In Use" "No"
+  info "Keep It" "If you may need to go back to it"
+  printf '     Type "yes" to remove, Enter to keep\n     %s›%s ' "$C_ACC" "$C_OFF"
   read -r answer || answer=""
   if [ "$answer" != yes ]; then
-    ok "Kept Claude Code $v"
+    ok "Claude Code $v" "Kept"
   elif in_debian rm -f "/root/.local/share/claude/versions/$v"; then
     freed=$((freed + kb))
-    ok "Removed Claude Code $v"
+    ok "Claude Code $v" "Removed"
   else
-    warn "Could not remove Claude Code $v"
+    warn "Claude Code $v" "Could not remove it"
   fi
 done
 
-printf '\n  %sFreed %s%s\n' "$C_OK" "$(mb "$freed")" "$C_OFF"
+block "Freed $(mb "$freed")" "$C_OK"

@@ -1,5 +1,5 @@
 # Output helpers, sourced by install.sh, style.sh, the launcher and the scripts that run in Debian.
-UI_COLS="" UI_CLR=""
+UI_COLS="" UI_CLR="" corner=" "
 if [ -t 1 ]; then
   { UI_COLS=$(stty size <&3 2>/dev/null); } 3>&1
   UI_COLS=${UI_COLS#* }
@@ -10,7 +10,7 @@ if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
   C_ACC=$(printf '\033[38;5;173m') C_DIM=$(printf '\033[90m') C_BOLD=$(printf '\033[1m') C_OFF=$(printf '\033[0m')
   C_OK=$(printf '\033[32m') C_WARN=$(printf '\033[33m') C_BAD=$(printf '\033[31m')
 else
-  C_ACC="" C_DIM="" C_BOLD="" C_OFF="" C_OK="" C_WARN="" C_BAD=""
+  C_ACC="" C_DIM="" C_BOLD="" C_OFF="" C_OK="" C_WARN="! " C_BAD="✗ "
 fi
 
 # wrap INDENT TEXT: later lines are indented so they line up with the first
@@ -21,20 +21,33 @@ wrap() {
     printf '%s' "$2" | fold -s -w $((UI_COLS - $1)) | sed "2,\$s/^/$(printf '%*s' "$1" '')/"
   fi
 }
-title() { printf '\n%s✻%s %s%s%s\n\n' "$C_ACC" "$C_OFF" "$C_BOLD" "$*" "$C_OFF"; }
-head_() { printf '\n  %s%s%s\n' "$C_ACC" "$*" "$C_OFF"; }
-row() { printf '  %s%-9s%s %s\n' "$C_DIM" "$1" "$C_OFF" "$(wrap 12 "$2")"; }
-step() { printf '%s  %s›%s %s\n' "$UI_CLR" "$C_ACC" "$C_OFF" "$(wrap 4 "$*")"; }
-ok() { printf '%s  %s✓%s %s\n' "$UI_CLR" "$C_OK" "$C_OFF" "$(wrap 4 "$*")"; }
-warn() { printf '%s  %s!%s %s\n' "$UI_CLR" "$C_WARN" "$C_OFF" "$(wrap 4 "$*")"; }
-bad() { printf '%s  %s✗%s %s\n' "$UI_CLR" "$C_BAD" "$C_OFF" "$(wrap 4 "$*")" >&2; }
+# block TEXT [COLOUR]: a ● with a blank line above it; the lines after it hang under it
+block() {
+  printf '%s\n%s●%s %s%s%s\n' "$UI_CLR" "${2:-$C_ACC}" "$C_OFF" "$C_BOLD" "$(wrap 2 "$1")" "$C_OFF"
+  corner=⎿
+}
+# line COLOUR NAME STATE [HINT]: "NAME — STATE"
+line() {
+  text=$(wrap 5 "$2 — $3")
+  printf '%s  %s%s%s  %s%s—%s %s%s%s\n' "$UI_CLR" "$C_DIM" "$corner" "$C_OFF" \
+    "${text%%— *}" "$C_DIM" "$C_OFF" "$1" "${text#*— }" "$C_OFF"
+  corner=" "
+  [ -z "${4:-}" ] || printf '       %s%s%s\n' "$C_DIM" "$(wrap 7 "$4")" "$C_OFF"
+}
+info() { line "" "$@"; }
+ok() { line "$C_OK" "$@"; }
+warn() { line "$C_WARN" "$@"; }
+bad() { line "$C_BAD" "$@"; }
 die() {
-  bad "$*"
+  {
+    block "Failed" "$C_BAD"
+    printf '  %s⎿%s  %s\n' "$C_DIM" "$C_OFF" "$(wrap 5 "$1")"
+  } >&2
   exit 1
 }
 
 # waiting TEXT: shown until the next line replaces it
-waiting() { [ -z "$UI_COLS" ] || printf '\033[?7l  %s… %s%s\033[?7h' "$C_DIM" "$*" "$C_OFF"; }
+waiting() { [ -z "$UI_COLS" ] || printf '\033[?7l  %s%s  %s…%s\033[?7h' "$C_DIM" "$corner" "$*" "$C_OFF"; }
 
 spin() {
   start=$(date +%s) last="" tick=0
@@ -50,38 +63,41 @@ spin() {
       3 | 5) f=✻ ;;
       4) f=✽ ;;
     esac
-    printf '\r\033[?7l\033[K  %s%s%s %s %s%ss\n\033[K    %s%s\033[?7h\033[A\r' \
-      "$C_ACC" "$f" "$C_OFF" "$1" "$C_DIM" "$secs" "$last" "$C_OFF"
+    printf '\r\033[?7l\033[K  %s%s%s  %s %s— %s…\n\033[K       %s%s\n\033[K\n\033[K%s%s Working… %s(%ss, ctrl+c to stop)%s\033[?7h\033[3A\r' \
+      "$C_DIM" "$corner" "$C_OFF" "$1" "$C_DIM" "$3" "$last" "$C_OFF" \
+      "$C_ACC" "$f" "$C_DIM" "$secs" "$C_OFF"
     tick=$((tick + 1))
     sleep 0.2
   done
 }
 
-# busy LABEL COMMAND...: spinner with the command's latest output line; its log is shown if it fails.
+# busy NAME DOING DONE COMMAND...: a line that says "NAME — DOING" with the command's latest output
+# below it, then "NAME — DONE". If the command fails, the end of its log is shown.
 # The command gets no stdin, so do not use this for anything that may ask a question.
 busy() {
-  label=$1
-  shift
+  name=$1 doing=$2 done_=$3
+  shift 3
   if [ -z "$UI_COLS" ]; then
-    step "$label"
+    info "$name" "$doing"
     "$@" </dev/null || return
-    ok "$label"
+    ok "$name" "$done_"
     return
   fi
   log=$(mktemp)
-  spin "$label" "$log" &
+  spin "$name" "$log" "$doing" &
   spinner=$!
-  trap 'kill "$spinner"; rm -f "$log"; printf "%s" "$UI_CLR"; exit 130' INT
+  trap 'kill "$spinner"; wait "$spinner" 2>/dev/null || :; rm -f "$log"; printf "%s" "$UI_CLR"; exit 130' INT
   rc=0
-  "$@" >"$log" 2>&1 </dev/null || rc=$?
+  # subshell: "$@" may be a function, and the trap must not print into the log
+  ("$@") >"$log" 2>&1 </dev/null || rc=$?
   kill "$spinner"
   wait "$spinner" 2>/dev/null || :
   trap 'exit 130' INT
   if [ "$rc" -eq 0 ]; then
-    ok "$label"
+    ok "$name" "$done_"
   else
-    bad "$label (exit $rc)"
-    tail -n 15 "$log" | tr -d '\r' | fold -s -w $((UI_COLS - 4)) | sed "s/^/    /" >&2
+    bad "$name" "Failed, exit code $rc"
+    tail -n 15 "$log" | tr -d '\r' | fold -s -w $((UI_COLS - 7)) | sed "s/^/       /"
   fi
   rm -f "$log"
   return "$rc"
