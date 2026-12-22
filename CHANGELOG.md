@@ -4,6 +4,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
+### Changed
+- Default Claude Code pin: 2.1.346 -> 2.1.355. The maintainer reports it works on their phone (existing setup, short use). It is not confirmed to contain the fix for the Bun 1.5.0 panic under PRoot, and it has not been tried on a fresh install. If it crashes, go back with `CLAUDE_VERSION=2.1.346 claude-termux install`.
+- `claude-termux update` moves existing installs to the new pin. Set `CLAUDE_VERSION=2.1.346` in front of it to stay on the old one.
+- Docs: removed statements that contradicted later device reports (fresh install, `uninstall.sh`, 2.1.353), and the documented syntax check now covers every script, including `device.sh` and `style.sh`. `device.sh` and `style.sh` are now executable, like the other scripts.
+
 ## [0.7.0] - 2026-12-20
 
 ### Changed
@@ -81,8 +88,6 @@ Not run on a device: shellcheck has still never run.
 
 ### Changed
 - Docs: the maintainer now reports the proot `/proc/self/fd/0` warning is fixed in `doctor.sh` as of 0.1.1 (their word, no log; `install.sh` not mentioned). Supersedes the 0.1.1 note that it was still there.
-
-### Changed
 - Docs: the maintainer reports `uninstall.sh` works on their phone (their word, no log; details not recorded).
 
 ## [0.1.1] - 2026-12-19

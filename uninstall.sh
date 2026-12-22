@@ -2,8 +2,8 @@
 # claude-termux uninstaller. Removes the launcher and state file.
 # Removes the Debian rootfs ONLY after you type "yes" (it also deletes everything
 # else you stored inside that Debian, including Claude Code login/config).
-# Also removes the Termux packages the installer added: gum (and dialog, from 0.6.x) always, proot-distro
-# only after Debian is gone and you type "yes".
+# Also removes the Termux packages the installer added: gum (and dialog, from
+# 0.6.x) always, proot-distro only after Debian is gone and you type "yes".
 set -eu
 
 PREFIX="${PREFIX:-}"

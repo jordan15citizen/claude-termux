@@ -113,7 +113,7 @@ case "$cmd" in
     if [ "$pin" = "$latest" ] || [ "$pin" = "latest" ]; then
       printf 'You are on the newest version.\n'
     else
-      printf '\nA newer build exists. The pin is there because 2.1.347+ may crash under PRoot (Bun 1.5.0,\nanthropics/claude-code#117449). To try one, then roll back if it crashes:\n  CLAUDE_VERSION=%s claude-termux install\n  CLAUDE_VERSION=%s claude-termux install   # roll back to your pin\n' "${latest:-X.Y.Z}" "${pin:-2.1.346}"
+      printf '\nA newer build exists. The pin is there because some builds crash under PRoot\n(anthropics/claude-code#117449). To try one, then roll back if it crashes:\n  CLAUDE_VERSION=%s claude-termux install\n  CLAUDE_VERSION=%s claude-termux install   # roll back to your pin\n' "${latest:-X.Y.Z}" "${pin:-2.1.355}"
     fi
     ;;
   update | up)

@@ -10,7 +10,7 @@ One-command installer for [Claude Code](https://claude.com/claude-code) on Andro
 - 📂 `cd` into any folder, type `claude-here`, and Claude works on *that* folder. No `--bind` incantations to memorise.
 - ✅ Reported working on two real phones (the author's own reports, see [Tested on](#tested-on)). Not three. We are honest about it.
 
-> **Status: partly verified on one real device.** `install.sh` has completed, `doctor.sh` has passed all checks, and the TUI starts through the launcher, all on the author's phone on top of an existing setup. A fresh install has so far only been seen via the author's pasted output, and `uninstall.sh` is reported working by the author without a log. See [Testing status](#testing-status) for exactly what has and has not been seen on a device.
+> **Status: partly verified, on two real phones (the author's own reports).** On one with an existing setup, `install.sh` completed, `doctor.sh` passed all checks and the TUI starts through the launcher. On the other, a fresh install worked, though its log is cut off partway. `uninstall.sh` is reported working without a log. See [Testing status](#testing-status) for exactly what has and has not been seen on a device.
 
 ## Install
 
@@ -107,7 +107,7 @@ claude-termux style undo     # take it all back
 
 - no `LD_PRELOAD`, `LD_LIBRARY_PATH`, allocator/`MALLOC_*` variables, or custom loader;
 - no editing of the Claude Code binary (no `patchelf`, `sed -i` on binaries, or byte patching);
-- the only variable the launchers set is `DISABLE_AUTOUPDATER=1`, and only when pinned. `claude-here` also passes proot-distro's own `--bind` option, which maps folders into the container and changes no binaries or libraries; The `ANDROID_ROOT` idea in the troubleshooting table is something you can run by hand. The scripts never apply it.
+- the only variable the launchers set is `DISABLE_AUTOUPDATER=1`, and only when pinned. `claude-here` also passes proot-distro's own `--bind` option, which maps folders into the container and changes no binaries or libraries. The `ANDROID_ROOT` idea in the troubleshooting table is something you can run by hand. The scripts never apply it.
 
 (Checked by grepping the scripts for these primitives and by reading them. The shipped `patches/` directory is empty.)
 
@@ -117,7 +117,7 @@ claude-termux style undo     # take it all back
 | --- | --- | --- |
 | Termux `$PREFIX/bin/claude` | the launcher script (an existing file is moved to `claude.bak` and restored on uninstall) | yes |
 | Termux `$PREFIX/bin/claude-here`, `$PREFIX/bin/claude-termux` | the folder-binding launcher and the management command | yes |
-| Termux `$PREFIX/share/claude-termux/` | a copy of the install, doctor and uninstall scripts | yes |
+| Termux `$PREFIX/share/claude-termux/` | a copy of the scripts and the changelog | yes |
 | Termux `$PREFIX/etc/claude-termux.conf` | the recorded pin | yes |
 | Termux packages | `proot-distro` and its dependencies, and `gum` (the menu), via `pkg install` | `gum`: yes. `proot-distro`: only if you type `yes` after Debian is removed |
 | `$PREFIX/var/lib/proot-distro/.../debian` | the Debian rootfs | only if you type `yes` |
@@ -129,7 +129,7 @@ claude-termux style undo     # take it all back
 
 **System libraries.** Nothing here modifies Android, Termux's own libraries, or existing Debian libraries. Everything runs in userspace under PRoot, with no root on the phone. `apt-get install` adds packages and their dependencies to the Debian container the normal way. It does not replace or patch libraries that are already there, and `apt-get update` only refreshes package lists.
 
-**Reversible?** Yes, with two caveats. To undo everything, run `./uninstall.sh`, answer `yes` to remove Debian, then run `pkg uninstall proot-distro` if you want it gone too. If you answer no, the launcher is removed but the Debian container, its packages, Claude Code and your login stay. To go back to an unpinned install, re-run `CLAUDE_VERSION=latest ./install.sh`; no cleanup is needed first.
+**Reversible?** Yes, with two caveats. To undo everything, run `./uninstall.sh`, answer `yes` to remove Debian, then `yes` again if you want the `proot-distro` package gone too. If you answer no, the launcher is removed but the Debian container, its packages, Claude Code and your login stay. To go back to an unpinned install, re-run `CLAUDE_VERSION=latest ./install.sh`; no cleanup is needed first.
 
 **Contributed patches are different.** A script in `patches/` runs as root inside the container and can do anything, so the guarantees above cover only what ships in this repo. [CONTRIBUTING.md](CONTRIBUTING.md) requires every patch to say which kind of mechanism it is (wrapper/env, or binary/loader/library edit) and whether it can be undone. Review those before merging.
 
@@ -142,20 +142,23 @@ Two things are fetched from the network and executed:
 
 ## Why the version is pinned
 
-Claude Code 2.1.347 and later bundle Bun 1.5.0, which crashes on arm64 under PRoot with `panic: malloc: pointer is not the start of an allocated block` when the TUI runs. `claude --version` still works, so the crash only shows up when you start a session.
+Some Claude Code builds crash on arm64 under PRoot with `panic: malloc: pointer is not the start of an allocated block`. It started with 2.1.347, the first to bundle Bun 1.5.0. `claude --version` still works on those builds, so the crash only shows up in a session. The pin keeps you on a build that has been seen working, and sets `DISABLE_AUTOUPDATER=1` so it does not upgrade itself.
 
 - Bun report: [oven-sh/bun#50912](https://github.com/oven-sh/bun/issues/50912), closed 2026-12-16. It says the fix is PR #50809 (commit `07641907c47`).
 - Claude Code report: [anthropics/claude-code#117449](https://github.com/anthropics/claude-code/issues/117449), open.
-- **State when last checked (2026-12-18):** the Bun fix is merged, but no released Claude Code build is reported to contain it. 2.1.349 is shown to still bundle Bun 1.5.0, and a user reports 2.1.352 still crashes. npm's `latest` is 2.1.353, which nobody has reported on. Hence the default pin of **2.1.346** (Bun 1.4.6, reported working). The pin also sets `DISABLE_AUTOUPDATER=1` so it does not upgrade itself back.
+- **Crashing:** 2.1.347, 2.1.348 and 2.1.352 (reports in #117449), and 2.1.353 (the author's phone, no log).
+- **Default pin since 0.8.0: 2.1.355** (npm's `latest` on 2026-12-22). It works on the author's phone, on an existing setup, after a short time in use. **It is not confirmed to contain the fix:** it still bundles Bun 1.5.0 (`6a65ecb61`), and the code blamed for the crash looks unchanged in the binary. It has not been tried on a fresh install.
+- **If it crashes for you,** go back to 2.1.346 (Bun 1.4.6), the pin before 0.8.0: `CLAUDE_VERSION=2.1.346 claude-termux install`. `claude-termux fix` keeps that choice; `claude-termux update` goes back to the default pin unless you set `CLAUDE_VERSION` again.
 
-These are third-party reports I read on that date, not something I reproduced. If a newer release works for you, send a PR updating the table below.
+Apart from the 2.1.353 and 2.1.355 results, these are third-party reports, not something I reproduced. If a newer release works for you, send a PR updating the table below.
 
 ## Unpin / choose a version
 
 ```sh
 CLAUDE_VERSION=latest ./install.sh      # newest, auto-updater left at default
 CLAUDE_VERSION=stable ./install.sh      # Anthropic's stable channel
-CLAUDE_VERSION=2.1.346 ./install.sh     # explicit pin (this is the default)
+CLAUDE_VERSION=2.1.355 ./install.sh     # explicit pin (this is the default)
+CLAUDE_VERSION=2.1.346 ./install.sh     # the older pin, if 2.1.355 crashes
 CLAUDE_FORCE=1 ./install.sh             # reinstall even if the version matches
 ```
 
@@ -180,8 +183,9 @@ Run plain `claude` for the old behaviour (Debian only). `claude-here` is regener
 
 | Device | Android / ROM | Termux | Claude Code | Result |
 | --- | --- | --- | --- | --- |
-| Redmi Note 15 5G (8 GB RAM / 256 GB) | HyperOS | _version?_ | 2.1.346 | `install.sh` (piped one-liner) completed on a phone that already had proot-distro, Debian 13 (trixie) and Claude Code 2.1.346 from the manual steps (author's output, 2026-12-18). `doctor.sh` (piped from GitHub) then passed all checks on the same phone, and the author reports the Claude Code TUI starts through the generated launcher (2.1.346, no Bun panic). Author reports (2026-12-20, their word, no log) that Claude Code runs smoothly on this phone (8 GB RAM / 256 GB storage). `claude-termux device` was run on a phone (author's pasted output, 2026-12-20: Android 16, 7367 MB RAM, all checks ok); it misreported proot-distro as not installed, fixed after 0.5.1 and not yet re-run. Not yet run on device: a fresh install, `uninstall.sh`; long sessions untested. |
-| Redmi Note 9 | _Android version?_ | _version?_ | 2.1.346 | Fresh Termux: `install.sh` (piped one-liner) installed proot-distro and a fresh Debian 13, then the Claude step; `doctor.sh` passed all checks (author's output, 2026-12-19). The author reports it worked; the install log was cut off, so the official Claude installer's output was not captured. Not yet run: `uninstall.sh`, long sessions. |
+| Redmi Note 15 5G (8 GB RAM / 256 GB) | HyperOS | _version?_ | 2.1.346 | `install.sh` (piped one-liner) completed on a phone that already had proot-distro, Debian 13 (trixie) and Claude Code 2.1.346 from the manual steps (author's output, 2026-12-18). `doctor.sh` (piped from GitHub) then passed all checks on the same phone, and the author reports the Claude Code TUI starts through the generated launcher (2.1.346, no Bun panic). Author reports (2026-12-20, their word, no log) that Claude Code runs smoothly on this phone (8 GB RAM / 256 GB storage). `claude-termux device` was run on a phone (author's pasted output, 2026-12-20: Android 16, 7367 MB RAM, all checks ok); it misreported proot-distro as not installed, fixed after 0.5.1 and not yet re-run. Not yet run on this phone: a fresh install; long sessions untested. |
+| Redmi Note 9 | _Android version?_ | _version?_ | 2.1.346 | Fresh Termux: `install.sh` (piped one-liner) installed proot-distro and a fresh Debian 13, then the Claude step; `doctor.sh` passed all checks (author's output, 2026-12-19). The author reports it worked; the install log was cut off, so the official Claude installer's output was not captured. Long sessions untested. |
+| The author's phone (model not recorded) | _Android version?_ | _version?_ | 2.1.355 | Updated with `claude update` on an existing setup (2026-12-22). A session ran without the Bun panic, and the author reports it works. Short use only; not installed through these scripts. |
 | _add yours_ | | | | |
 
 When adding a row, say whether you used the scripts or manual steps.
@@ -190,7 +194,7 @@ When adding a row, say whether you used the scripts or manual steps.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `panic: malloc: pointer is not the start of an allocated block` when `claude` starts the UI, while `--version` works | Claude Code 2.1.347+ bundles Bun 1.5.0, which breaks under PRoot on arm64 | `CLAUDE_VERSION=2.1.346 CLAUDE_FORCE=1 ./install.sh`. A user in #117449 reports `env -u ANDROID_ROOT claude` avoids it on 2.1.352 (single report, not tested here). |
+| `panic: malloc: pointer is not the start of an allocated block` when `claude` starts the UI, while `--version` works | Some builds from 2.1.347 on bundle a Bun 1.5.0 that breaks under PRoot on arm64 | `CLAUDE_VERSION=2.1.346 CLAUDE_FORCE=1 ./install.sh`. A user in #117449 reports `env -u ANDROID_ROOT claude` avoids it on 2.1.352 (single report, not tested here). |
 | Claude upgrades itself and then crashes | auto-updater ran | Re-run `./install.sh` (it sets `DISABLE_AUTOUPDATER=1` when pinned) |
 | `~/.local/bin is not in your PATH` during install | Installer warning | Harmless; the launcher uses the absolute path |
 | `claude: command not found` in Termux | Launcher missing or `$PREFIX/bin` not on PATH | `./doctor.sh`, then `./install.sh` |
@@ -208,7 +212,8 @@ When adding a row, say whether you used the scripts or manual steps.
 - **Seen on a real device** (author's output, re-run on an existing setup): the piped install downloads and unpacks the payload; it detects an existing `proot-distro` and Debian; the `/mnt` bind and the in-distro script run; `apt-get` runs; it skips the Claude install when the pinned version is already there; it backs up an existing `claude` launcher and writes ours; `doctor.sh` reports all checks passing afterwards; the author reports the TUI starts through the launcher on the pinned 2.1.346 (reported by the author, not captured here). The first public version failed here because it looked for Debian in the old `installed-rootfs/` path, while newer proot-distro uses `containers/<name>/rootfs`. That is fixed by asking `proot-distro list -q`, with directory fallbacks.
 - **Reported working, no log:** `uninstall.sh` (the author's word, 2026-12-19; details not recorded).
 - **`claude-termux style` (0.2.0, Termux shell added in 0.3.0): stub-tested only, never run on a device.** Checked against stub `proot-distro` and a fake Termux and Debian home (bash and zsh): apply, re-apply (one block, no duplicate lines), partial parts, undo, backup and restore of colours, `uninstall.sh` restoring colours, the `CLAUDECODE` guard, and the starship config parses as TOML. Not seen: the real `apt` and `pkg` installs of `starship eza bat zoxide`, how the prompt looks, and whether Claude Code's own shell really skips the aliases.
-- **Not yet seen on a device:** a fresh install (installing Debian, and running the official Claude installer; that step was skipped because 2.1.346 was already installed); long sessions; shellcheck (not yet run).
+- **Not yet seen on a device:** the official Claude installer's own output (skipped on one phone, cut off in the other's log); `claude-here`; long sessions.
+- **Not yet run at all:** shellcheck.
 
 ## Contributing patches
 

@@ -61,8 +61,8 @@ Changes to `install.sh`, `doctor.sh` or `uninstall.sh` follow the same rules. If
 ## Checks to run before opening a PR
 
 ```sh
-for f in install.sh doctor.sh uninstall.sh lib/*.sh patches/*.sh; do sh -n "$f" && dash -n "$f"; done
-shellcheck -s sh install.sh doctor.sh uninstall.sh lib/*.sh patches/*.sh
+find . -name '*.sh' -exec sh -n {} \; -exec dash -n {} \;   # no output = ok
+find . -name '*.sh' -exec shellcheck -s sh {} +
 ```
 
 Test logic with stubs for `proot-distro`, `curl` and `apt-get` when you cannot test on a device, and say so in the PR.

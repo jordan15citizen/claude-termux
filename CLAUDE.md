@@ -11,12 +11,12 @@ claude-termux is a small open-source installer for Claude Code on Android (Termu
 - `style.sh` (Termux side, also styles Termux's own bash/zsh via `pkg`) and `lib/style-distro.sh` (inside Debian), with assets `lib/style-shell.sh`, `lib/style-starship.toml`, `lib/style-colors-catppuccin-mocha.properties`: the opt-in `claude-termux style` feature. Config/package changes only, one marked block in Debian's `~/.bashrc`, reversible by `style undo`. The shell aliases must stay skipped when `CLAUDECODE` is set.
 - `lib/menu.sh`: `gum` menu behind `claude-termux menu` and plain `claude-termux` on a tty. It only calls the launcher's own commands; keep it free of logic that belongs in them. `update` and `uninstall` exit the menu afterwards because they rewrite or remove the running files.
 - CLI naming: commands are plain words with dashless short forms (`up`, `dv`); dashes are only for flags (`--help`, `--version`, `--changelog`). Keep it that way.
-- `doctor.sh`, `uninstall.sh`: diagnostics and removal. Both are standalone, so a constant like the rootfs path is duplicated on purpose.
+- `doctor.sh`, `device.sh`, `uninstall.sh`: install diagnostics, phone summary and removal. All are standalone, so a constant like the rootfs path is duplicated on purpose.
 
 ## Hard rules (from the maintainer)
 
 1. **Ask before publishing.** Do not create a GitHub repo, push, open a PR, or publish anything without the user's explicit yes in this session. Local commits are fine only when asked.
-2. **Only claim what was tested.** Label anything not run on a real Termux device as unverified, in docs and in your replies. Current status: logic tested with stubs only; the scripts have never run on a device, and shellcheck has never run (binary download was blocked).
+2. **Only claim what was tested.** Label anything not run on a real Termux device as unverified, in docs and in your replies. Current status: partly seen on the maintainer's phones, the rest stub-tested only (see "Unverified assumptions" below); shellcheck has never run (binary download was blocked).
 3. **No telemetry.** The only remote script we execute is `https://claude.ai/install.sh`, and the README explains that `curl | bash`. No other fetch-and-run.
 4. **Few dependencies, all tiny.** Beyond what Termux ships: proot-distro, and `gum` for the menu (the maintainer approved it 2026-12-20 and tweaked it to fit a Redmi Note 9; it replaced `dialog`, which looked bad). Ask before adding anything else.
 5. **Never print, log or ask for credentials.** `gh` stores its token in plain text in `~/.config/gh/hosts.yml`; never `cat` it or commit it.
@@ -25,10 +25,11 @@ claude-termux is a small open-source installer for Claude Code on Android (Termu
 
 ## The version pin (re-check, do not assume)
 
-`DEFAULT_VERSION="2.1.346"` in `install.sh` exists because Claude Code 2.1.347+ bundles Bun 1.5.0, which panics on arm64 under PRoot (`malloc: pointer is not the start of an allocated block`). `claude --version` still works; the crash appears when the TUI runs.
+`DEFAULT_VERSION="2.1.355"` in `install.sh`. The pin exists because Claude Code 2.1.347+ bundles Bun 1.5.0, which panics on arm64 under PRoot (`malloc: pointer is not the start of an allocated block`) in at least 2.1.347 to 2.1.353. `claude --version` still works; the crash appears in a session. The known-good fallback is 2.1.346 (Bun 1.4.6).
 
 - Bun issue oven-sh/bun#50912 (closed 2026-12-16, fix PR #50809, commit 07641907c47). Claude Code issue anthropics/claude-code#117449 (open).
-- On 2026-12-18 the fix was merged in Bun but in no released Claude Code build: 2.1.349 still bundled Bun 1.5.0, 2.1.352 was reported crashing, 2.1.353 (npm `latest`) unreported by others. On 2026-12-19 the maintainer reported 2.1.353 not working on their phone (their word, no log), so the pin stays at 2.1.346.
+- On 2026-12-18 the fix was merged in Bun but in no released Claude Code build: 2.1.349 still bundled Bun 1.5.0, 2.1.352 was reported crashing, 2.1.353 (npm `latest`) unreported by others. On 2026-12-19 the maintainer reported 2.1.353 not working on their phone (their word, no log), so the pin stayed at 2.1.346.
+- On 2026-12-22 the maintainer reported 2.1.355 (npm `latest`) working on their phone and asked for the pin to move to it (0.8.0). A session ran on it, and two synced skills were unpacked seconds after it was installed, which is the reported crash trigger. **Not confirmed fixed:** it bundles Bun 1.5.0 (`6a65ecb61`, not found in the public Bun repo), and `is_android_kernel()` still frees `x1` after the `faccessat` syscall, the pattern bun#50912 blames. 2.1.346 has the same code and is reported fine, so that alone does not predict a crash. Not tried on a fresh install.
 - Before changing the pin, re-read both issues and the npm release list (`curl -s https://registry.npmjs.org/@anthropic-ai/claude-code`). Need a confirmed-working build, ideally tested on a device. If one exists, change `DEFAULT_VERSION` to `latest` and update the README section "Why the version is pinned" in the same change.
 
 ## Mechanism guarantee
@@ -40,8 +41,8 @@ The README states that the project uses no allocator/loader tricks, no binary ed
 Stub `proot-distro`, `curl`, `apt-get` and `pkg` on PATH. Point `PREFIX` at a fake path containing `com.termux`, and `PD_BASE` at a fake proot-distro data dir (both overrides are supported). Stub both layouts: `containers/<n>/rootfs` (new, with `list -q`) and `installed-rootfs/<n>` (old, where `list -q` fails). Run scripts under `dash`. Do not run `install.sh` for real outside Termux, and never run `apt-get` or the Claude installer against the host while testing. Then:
 
 ```sh
-for f in install.sh doctor.sh uninstall.sh lib/*.sh patches/*.sh; do sh -n "$f" && dash -n "$f"; done
-shellcheck -s sh install.sh doctor.sh uninstall.sh lib/*.sh patches/*.sh   # not yet run
+find . -name '*.sh' -exec sh -n {} \; -exec dash -n {} \;   # no output = ok
+find . -name '*.sh' -exec shellcheck -s sh {} +   # not yet run
 ```
 
 Cases worth covering: fresh install, re-run (no Debian/Claude reinstall), `CLAUDE_VERSION=latest`, invalid version, non-Termux, non-aarch64, failed download, foreign launcher backup, doctor healthy/broken, uninstall yes/no.

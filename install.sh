@@ -12,12 +12,13 @@
 set -eu
 
 # Installer version (semver). Keep in step with the VERSION file and CHANGELOG.md.
-CLAUDE_TERMUX_VERSION="0.7.0"
+CLAUDE_TERMUX_VERSION="0.8.0"
 
-# Pinned because Claude Code >= 2.1.347 bundles Bun 1.5.0, which panics on
-# arm64 under PRoot (oven-sh/bun#50912, anthropics/claude-code#117449).
-# Re-checked 2026-12-18: fix merged in Bun, but not in any released build.
-DEFAULT_VERSION="2.1.346"
+# Pinned to a build seen working, because some builds crash on arm64 under PRoot
+# (2.1.347 to 2.1.353: oven-sh/bun#50912, anthropics/claude-code#117449).
+# 2.1.355 works on the maintainer's phone (2026-12-22) but is not confirmed to
+# contain the fix. If it crashes: CLAUDE_VERSION=2.1.346
+DEFAULT_VERSION="2.1.355"
 
 CLAUDE_VERSION="${CLAUDE_VERSION:-$DEFAULT_VERSION}"
 DISTRO="debian"
