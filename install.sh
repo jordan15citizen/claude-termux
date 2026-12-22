@@ -12,7 +12,7 @@
 set -eu
 
 # Installer version (semver). Keep in step with the VERSION file and CHANGELOG.md.
-CLAUDE_TERMUX_VERSION="0.9.2"
+CLAUDE_TERMUX_VERSION="0.10.0"
 
 # Pinned to a build seen working, because some builds crash on arm64 under PRoot
 # (2.1.347 to 2.1.353: oven-sh/bun#50912, anthropics/claude-code#117449).
@@ -25,6 +25,7 @@ REPO="${CLAUDE_TERMUX_REPO:-jordan15citizen/claude-termux}"
 REF="${CLAUDE_TERMUX_REF:-main}"
 PREFIX="${PREFIX:-}"
 CONF="$PREFIX/etc/claude-termux.conf"
+began=$(date +%s)
 
 # KEEP_PIN=1 marks a version chosen with lock-pin or unlock-pin; it outlives updates
 # until another CLAUDE_VERSION is asked for.
@@ -100,6 +101,7 @@ if [ -z "$SRC" ]; then
   [ -f "$SRC/lib/distro-setup.sh" ] || die "payload is missing lib/distro-setup.sh"
 fi
 . "$SRC/lib/ui.sh"
+ACTION="${UI_ACTION:-Install}"
 
 STAGE="$WORK/stage"
 mkdir -p "$STAGE/patches.d"
@@ -120,6 +122,7 @@ fi
 
 ok "PRoot-Distro" "Installed"
 
+waiting "Looking for Debian"
 if ! distro_installed; then
   block "Installing Debian (a few hundred MB)"
   proot-distro install "$DISTRO" ||
@@ -132,7 +135,7 @@ waiting "Opening Debian"
 # Bound onto /mnt, which already exists in the rootfs. stdin is /dev/null so a
 # piped install does not make proot-distro try to bind /proc/self/fd/0.
 proot-distro login "$DISTRO" --bind "$STAGE:/mnt" -- \
-  env CLAUDE_VERSION="$CLAUDE_VERSION" CLAUDE_FORCE="${CLAUDE_FORCE:-}" \
+  env CLAUDE_VERSION="$CLAUDE_VERSION" CLAUDE_FORCE="${CLAUDE_FORCE:-}" UI_VERB="$VERB" \
   sh /mnt/distro-setup.sh </dev/null || die "setup inside Debian failed, see above. For a full check run: claude-termux doctor"
 
 if { [ -e "$LAUNCHER" ] || [ -L "$LAUNCHER" ]; } && ! grep -q 'claude-termux launcher' "$LAUNCHER" 2>/dev/null; then
@@ -204,7 +207,10 @@ block "Claude Code / Claude-Termux" "$C_OK"
 info "Code Version" "$(cat "$STAGE/version")"
 info "Termux Version" "$CLAUDE_TERMUX_VERSION"
 if [ "$PINNED" -eq 1 ]; then info "Updates" "Off"; else info "Updates" "On"; fi
-[ -z "$saved" ] || exit 0
+if [ -n "$saved" ]; then
+  success "Fresh out of the oven, run claude"
+  exit 0
+fi
 
 block "Commands"
 info "claude" "Claude Code in Debian"
@@ -217,3 +223,4 @@ info "Your Files" "cd into a Termux folder, then run claude-here"
 info "Long Sessions" "Run termux-wake-lock first"
 info "Xiaomi, Redmi, POCO" "Settings > Apps > Termux > Battery > No restrictions"
 info "Problems" "Run claude-termux doctor"
+success "Fresh out of the oven, run claude"

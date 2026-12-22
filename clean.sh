@@ -8,6 +8,7 @@ PREFIX="${PREFIX:-}"
 DISTRO="debian"
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib/ui.sh"
+ACTION=Clean
 
 case "$PREFIX" in
   *com.termux*) ;;
@@ -66,7 +67,9 @@ while [ "$#" -gt 0 ]; do
   info "In Use" "No"
   info "Keep It" "If you may need to go back to it"
   printf '     Type "yes" to remove, Enter to keep\n     %s›%s ' "$C_ACC" "$C_OFF"
+  asked=$(date +%s)
   read -r answer || answer=""
+  began=$((began + $(date +%s) - asked))
   if [ "$answer" != yes ]; then
     ok "Claude Code $v" "Kept"
   elif in_debian rm -f "/root/.local/share/claude/versions/$v"; then
@@ -77,4 +80,4 @@ while [ "$#" -gt 0 ]; do
   fi
 done
 
-block "Freed $(mb "$freed")" "$C_OK"
+success "The kitchen is clean, $(mb "$freed") freed"

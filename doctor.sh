@@ -66,7 +66,27 @@ bad() {
   line "$C_BAD" "$1" "$2" "Fix: $3"
   FAILS=$((FAILS + 1))
 }
-waiting() { [ -z "$UI_COLS" ] || printf '\033[?7l  %s%s  %s…%s\033[?7h' "$C_DIM" "$corner" "$*" "$C_OFF"; }
+ACTION=Doctor began=$(date +%s)
+pick() { shift $(($$ % $#)) && printf '%s' "$1"; }
+VERB=$(pick Baking Brewing Simmering Kneading Whisking Toasting Stirring Proofing Marinating Caramelizing \
+  Cooking Percolating Pondering Musing Noodling Tinkering Puttering Conjuring Hatching Moseying \
+  Booping Vibing Wandering Doodling Shuffling Untangling Crunching Combobulating Spelunking Sprouting)
+# waiting TEXT: shown with "✻ Baking…" two lines below, until the next line replaces both
+waiting() {
+  [ -n "$UI_COLS" ] || return 0
+  trap 'printf "%s" "$UI_CLR"; exit 130' INT
+  printf '%s\033[?7l\n\n%s✻ %s…%s\033[2A\r  %s%s  %s…%s\033[?7h' "$UI_CLR" "$C_ACC" "$VERB" "$C_OFF" \
+    "$C_DIM" "$corner" "$*" "$C_OFF"
+}
+# closing COLOUR TEXT MESSAGE: the last lines of a command, "✻ TEXT 12s [Action - $ACTION]" and MESSAGE
+closing() {
+  secs=$(($(date +%s) - began))
+  [ "$secs" -lt 60 ] || secs="$((secs / 60))m $((secs % 60))"
+  printf '%s\n%s✻%s %s%s%s\n' "$UI_CLR" "$1" "$C_OFF" "$C_DIM" "$(wrap 2 "$2 ${secs}s [Action - $ACTION]")" "$C_OFF"
+  printf '  %s⎿%s  %s%s%s\n' "$C_DIM" "$C_OFF" "$1" "$(wrap 5 "$3")" "$C_OFF"
+}
+success() { closing "$C_OK" "${VERB%ing}ed for" "$1"; }
+failure() { closing "$C_BAD" "Burnt after" "$1"; }
 
 block "Setup"
 case "$PREFIX" in
@@ -121,7 +141,8 @@ if [ "$HAVE_BIN" -eq 1 ] && [ "$HAVE_PD" -eq 1 ]; then
     # proot-distro may print warnings before the version; show the version line.
     VLINE=$(printf '%s\n' "$out" | grep '^[0-9]' | head -n 1)
     [ -n "$VLINE" ] || VLINE=$(printf '%s\n' "$out" | head -n 1)
-    ok "Code Version" "${INSTALLED:-$VLINE}"
+    # --version also works on builds that crash in a session (Bun 1.5.0 bug)
+    ok "Code Version" "${INSTALLED:-$VLINE}" "If claude still panics, see Troubleshooting in the README"
   else
     bad "Code Version" "Did not start, exit code $rc: $(printf '%s\n' "$out" | head -n 1)" "re-run: CLAUDE_FORCE=1 ./install.sh"
   fi
@@ -181,10 +202,8 @@ for c in claude-termux claude-here; do
 done
 
 if [ "$FAILS" -eq 0 ]; then
-  block "All Checks Passed" "$C_OK"
-  # --version also works on builds that crash in a session (Bun 1.5.0 bug)
-  line "" "If claude Still Panics" "See Troubleshooting in the README"
+  success "Cooked just right"
   exit 0
 fi
-block "$FAILS Failed" "$C_BAD"
+failure "Needs more time in the oven, problems found: $FAILS, fixes above"
 exit 1

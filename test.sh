@@ -133,7 +133,11 @@ changelog() {
   fails grep '`' "$BOX/rendered"
 }
 menu_needs_terminal() { fails box "$CT" menu </dev/null; }
-doctor() { box "$CT" doctor; }
+doctor() {
+  box "$CT" doctor >"$BOX/doctor"
+  cat "$BOX/doctor"
+  grep "✻ .*ed for [0-9]*s \[Action - Doctor\]" "$BOX/doctor"
+}
 new_version() { box "$CT" new-version | grep "$NEWEST"; }
 update_same_version() {
   box "$CT" update | grep "Newest already"
@@ -144,6 +148,11 @@ lock_survives_update() {
   REMOTE=99.0.0 box "$CT" update
   grep -qx "CLAUDE_VERSION=$OLD" "$CONF"
   grep -q DISABLE_AUTOUPDATER=1 "$F/bin/claude"
+}
+failure_message() {
+  fails box "$CT" style nonsense 2>"$BOX/failure"
+  cat "$BOX/failure"
+  grep "Burnt after [0-9]*s \[Action - Style\]" "$BOX/failure"
 }
 lock_rejects_junk() {
   fails box "$CT" lock-pin latest
@@ -244,6 +253,7 @@ check "Unknown command" "$T" unknown_command
 check "Changelog" "$T" changelog
 check "Menu refuses to run without a terminal" "$T" menu_needs_terminal
 check "Doctor" "$T" doctor
+check "Failure message" "$T" failure_message
 check "New version lookup" "$T" new_version
 check "Update skips the same version" "$T" update_same_version
 check "Locked version survives an update" "$T" lock_survives_update

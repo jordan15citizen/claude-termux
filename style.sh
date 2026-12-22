@@ -39,6 +39,7 @@ done
   exit 1
 }
 . "$SRC/ui.sh"
+ACTION=Style
 
 case "$PREFIX" in
   *com.termux*) ;;
@@ -69,7 +70,7 @@ run_distro() {
   trap 'exit 130' INT TERM HUP
   cp "$SRC/ui.sh" "$SRC/style-distro.sh" "$SRC/style-shell.sh" "$SRC/style-starship.toml" "$stage/"
   proot-distro login "$DISTRO" --bind "$stage:/mnt" -- \
-    env STYLE_ACTION="$1" STYLE_PARTS="$2" sh /mnt/style-distro.sh </dev/null ||
+    env STYLE_ACTION="$1" STYLE_PARTS="$2" UI_VERB="$VERB" sh /mnt/style-distro.sh </dev/null ||
     die "the Debian side failed (see output above)."
 }
 
@@ -204,6 +205,8 @@ case "$what" in
     ;;
   -h | --help | help)
     sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
     ;;
   *) die "unknown option '$what' (use: all, prompt, tools, termux, theme, undo)" ;;
 esac
+if [ "$what" = undo ]; then success "Back to the plain recipe"; else success "Nicely decorated"; fi

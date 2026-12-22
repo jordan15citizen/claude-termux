@@ -31,7 +31,6 @@ wrap() {
     printf '%s' "$2" | fold -s -w $((UI_COLS - $1)) | sed "2,\$s/^/$(printf '%*s' "$1" '')/"
   fi
 }
-WARNS=0
 BADS=0
 # block TEXT [COLOUR]: a ● with a blank line above it; the lines after it hang under it
 block() {
@@ -48,15 +47,32 @@ line() {
 }
 info() { line "" "$@"; }
 ok() { line "$C_OK" "$@"; }
-warn() {
-  line "$C_WARN" "$@"
-  WARNS=$((WARNS + 1))
-}
+warn() { line "$C_WARN" "$@"; }
 bad() {
   line "$C_BAD" "$@"
   BADS=$((BADS + 1))
 }
-waiting() { [ -z "$UI_COLS" ] || printf '\033[?7l  %s%s  %s…%s\033[?7h' "$C_DIM" "$corner" "$*" "$C_OFF"; }
+ACTION=Device began=$(date +%s)
+pick() { shift $(($$ % $#)) && printf '%s' "$1"; }
+VERB=$(pick Baking Brewing Simmering Kneading Whisking Toasting Stirring Proofing Marinating Caramelizing \
+  Cooking Percolating Pondering Musing Noodling Tinkering Puttering Conjuring Hatching Moseying \
+  Booping Vibing Wandering Doodling Shuffling Untangling Crunching Combobulating Spelunking Sprouting)
+# waiting TEXT: shown with "✻ Baking…" two lines below, until the next line replaces both
+waiting() {
+  [ -n "$UI_COLS" ] || return 0
+  trap 'printf "%s" "$UI_CLR"; exit 130' INT
+  printf '%s\033[?7l\n\n%s✻ %s…%s\033[2A\r  %s%s  %s…%s\033[?7h' "$UI_CLR" "$C_ACC" "$VERB" "$C_OFF" \
+    "$C_DIM" "$corner" "$*" "$C_OFF"
+}
+# closing COLOUR TEXT MESSAGE: the last lines of a command, "✻ TEXT 12s [Action - $ACTION]" and MESSAGE
+closing() {
+  secs=$(($(date +%s) - began))
+  [ "$secs" -lt 60 ] || secs="$((secs / 60))m $((secs % 60))"
+  printf '%s\n%s✻%s %s%s%s\n' "$UI_CLR" "$1" "$C_OFF" "$C_DIM" "$(wrap 2 "$2 ${secs}s [Action - $ACTION]")" "$C_OFF"
+  printf '  %s⎿%s  %s%s%s\n' "$C_DIM" "$C_OFF" "$1" "$(wrap 5 "$3")" "$C_OFF"
+}
+success() { closing "$C_OK" "${VERB%ing}ed for" "$1"; }
+failure() { closing "$C_BAD" "Burnt after" "$1"; }
 
 prop() { getprop "$1" 2>/dev/null | head -n 1; }
 firstprop() {
@@ -203,12 +219,8 @@ esac
 info "These Limits" "Rough guesses"
 
 if [ "$BADS" -gt 0 ]; then
-  block "Something Is Broken" "$C_BAD"
-elif [ "$WARNS" -eq 0 ]; then
-  block "Runs Smoothly" "$C_OK"
-elif [ "$WARNS" -le 2 ]; then
-  block "Should Work" "$C_WARN"
+  failure "Too raw to serve, see what is broken above"
 else
-  block "Expect Rough Edges" "$C_WARN"
+  success "Weighed and measured"
 fi
 exit 0

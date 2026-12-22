@@ -4,6 +4,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-22
+
+### Added
+- `install`, `update`, `lock-pin`, `unlock-pin`, `doctor`, `device`, `clean` and `style` end with the time they took and what they did, such as `✻ Baked for 12s [Action - Install]`, and a short message below it. If they fail, the line is red and says `✻ Burnt after 12s [Action - Install]`. `clean` does not count the time it waits for your answers.
+- While a command waits for something, it shows a line such as `✻ Baking…` below the current step. The word is picked from a list of 30, and the installer's old `Working…` line uses it too.
+
+### Changed
+- A `✻` stands in front of the name in `--help` and in the menu at every screen width, as it already did on small screens.
+- The closing verdicts such as "All Checks Passed" and "Runs Smoothly" are gone. `doctor` now counts the problems, and `clean` shows the space it freed, in the closing message.
+
+### Fixed
+- Two waiting messages in a row no longer run together on one line, and Ctrl-C clears the one on screen.
+
 ## [0.9.2] - 2026-12-22
 
 ### Added

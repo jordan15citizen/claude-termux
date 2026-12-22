@@ -32,7 +32,7 @@ usage() {
     printf '\n  %s╭───╮%s\n' "$C_ACC" "$C_OFF"
     eyes="• •"
   fi
-  printf '  %s│%s'"$eyes"'%s│%s  %sclaude-termux %s%s\n' "$C_ACC" "$C_OFF" "$C_ACC" "$C_OFF" "$C_BOLD" "$VERSION" "$C_OFF"
+  printf '  %s│%s'"$eyes"'%s│%s  %s✻%s %sclaude-termux %s%s\n' "$C_ACC" "$C_OFF" "$C_ACC" "$C_OFF" "$C_ACC" "$C_OFF" "$C_BOLD" "$VERSION" "$C_OFF"
   printf '  %s│%s ᴗ %s│%s  claux [command]\n' "$C_ACC" "$C_OFF" "$C_ACC" "$C_OFF"
   printf '  %s╰┬─┬╯%s  %sor claude-termux [command]%s\n' "$C_ACC" "$C_OFF" "$C_DIM" "$C_OFF"
   group "Claude Code"
@@ -114,14 +114,11 @@ case "$cmd" in
     need_share install.sh
     need_share lib/ui.sh
     . "$SHARE/lib/ui.sh"
-    if sh "$SHARE/doctor.sh"; then
-      block "Nothing to Fix" "$C_OK"
-      exit 0
-    fi
+    ! sh "$SHARE/doctor.sh" || exit 0
     printf '\n'
     block "Found a Problem, Installing Again" "$C_WARN"
     pin=$(sed -n 's/^CLAUDE_VERSION=//p' "$CONF" 2>/dev/null | head -n 1)
-    CLAUDE_VERSION="${CLAUDE_VERSION:-${pin:-}}" sh "$SHARE/install.sh" || exit 1
+    CLAUDE_VERSION="${CLAUDE_VERSION:-${pin:-}}" UI_ACTION=Fix sh "$SHARE/install.sh" || exit 1
     exec sh "$SHARE/doctor.sh"
     ;;
   style | st)
@@ -153,6 +150,7 @@ case "$cmd" in
     need_share install.sh
     need_share lib/ui.sh
     . "$SHARE/lib/ui.sh"
+    ACTION=Lock
     block "Lock Version"
     v="${1:-}"
     if [ -z "$v" ]; then
@@ -164,8 +162,8 @@ case "$cmd" in
       *[!0-9.]*) die "lock-pin takes a version number, for example: claude-termux lock-pin 2.1.355" ;;
     esac
     ok "Code Version" "$v"
-    CLAUDE_VERSION=$v CLAUDE_TERMUX_KEEP_PIN=1
-    export CLAUDE_VERSION CLAUDE_TERMUX_KEEP_PIN
+    CLAUDE_VERSION=$v CLAUDE_TERMUX_KEEP_PIN=1 UI_ACTION=Lock
+    export CLAUDE_VERSION CLAUDE_TERMUX_KEEP_PIN UI_ACTION
     exec sh "$SHARE/install.sh"
     ;;
   unlock-pin | ulp)
@@ -178,7 +176,7 @@ case "$cmd" in
     case "$pin" in
       latest | stable | "") pin=X.Y.Z ;;
     esac
-    CLAUDE_VERSION=latest CLAUDE_TERMUX_KEEP_PIN=1 sh "$SHARE/install.sh" || exit 1
+    CLAUDE_VERSION=latest CLAUDE_TERMUX_KEEP_PIN=1 UI_ACTION=Unlock sh "$SHARE/install.sh" || exit 1
     block "If Claude Code Crashes" "$C_WARN"
     info "Go Back" "claude-termux lock-pin $pin"
     # like update: the installer has rewritten this file
@@ -187,6 +185,7 @@ case "$cmd" in
   update | up)
     need_share lib/ui.sh
     . "$SHARE/lib/ui.sh"
+    ACTION=Update
     block "Update"
     tmp=$(mktemp "${TMPDIR:-@PREFIX@/tmp}/claude-termux-update.XXXXXX") || exit 1
     trap 'rm -f "$tmp"' EXIT INT TERM HUP
@@ -200,7 +199,7 @@ case "$cmd" in
     fi
     info "Yours" "$VERSION"
     ok "Newest" "${new:-unknown}"
-    CLAUDE_TERMUX_REPO="$REPO" CLAUDE_TERMUX_REF="$ref" sh "$tmp" "$@"
+    CLAUDE_TERMUX_REPO="$REPO" CLAUDE_TERMUX_REF="$ref" UI_ACTION=Update sh "$tmp" "$@"
     # the installer rewrites this file; exit before sh reads on from the old offset
     exit $?
     ;;

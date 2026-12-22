@@ -105,7 +105,7 @@ draw_card() {
     m3="$ACCENT│$OFF $mouth $ACCENT│$OFF  " m4="$ACCENT╰┬─┬╯$OFF  "
     room=$((W - 20))
   else
-    m1="$ACCENT✻$OFF " m2="  " m3="  " m4="  "
+    m1="" m2="  " m3="  " m4="  "
     room=$((W - 15))
   fi
   folder=$here cut=""
@@ -120,7 +120,7 @@ draw_card() {
     m1="$BRIM▄▄▄▄▄$OFF  "
     card " $HAT▟█▙$FUR●$OFF  ${HAT}Merry$OFF ${GOOD}Christmas!$OFF"
   fi
-  card "$m1${BOLD}claude-termux$OFF$ESC[$((W - ${#version} - 1))G$DIM$version$OFF"
+  card "$m1$ACCENT✻$OFF ${BOLD}claude-termux$OFF$ESC[$((W - ${#version} - 1))G$DIM$version$OFF"
   card "$m2${DIM}Claude$OFF  $claude"
   card "$m3${DIM}Folder$OFF  $cut$folder"
   card "$m4${DIM}Memory$OFF  $memory"
