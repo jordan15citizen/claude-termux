@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow [SemVer
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-22
+
+### Added
+- A mascot, Claux: a small phone with a face, in the menu and `--help`. In the menu it smiles when Claude Code is installed and matches your version choice, looks surprised when the version differs, and has crossed-out eyes when Claude Code is missing. In December it wears a Santa hat.
+
 ## [0.9.1] - 2026-12-22
 
 ### Added

@@ -22,8 +22,19 @@ group() { printf '\n  %s%s%s\n' "$C_ACC" "$1" "$C_OFF"; }
 usage() {
   need_share lib/ui.sh
   . "$SHARE/lib/ui.sh"
-  printf '\n%s✻%s %sclaude-termux %s%s\n\n' "$C_ACC" "$C_OFF" "$C_BOLD" "$VERSION" "$C_OFF"
-  printf '  %s\n' "$(wrap 2 "claux [command], or claude-termux [command]")"
+  if [ "$(date +%m)" = 12 ]; then
+    red="" fur="" brim=""
+    [ -z "$C_OFF" ] || red=$(printf '\033[38;5;160m') fur=$(printf '\033[97m') brim=$(printf '\033[97;48;5;160m')
+    printf '\n   %s▟█▙%s●%s  %sMerry%s %sChristmas!%s\n' "$red" "$fur" "$C_OFF" "$red" "$C_OFF" "$C_OK" "$C_OFF"
+    printf '  %s▄▄▄▄▄%s\n' "$brim" "$C_OFF"
+    eyes="^ ^"
+  else
+    printf '\n  %s╭───╮%s\n' "$C_ACC" "$C_OFF"
+    eyes="• •"
+  fi
+  printf '  %s│%s'"$eyes"'%s│%s  %sclaude-termux %s%s\n' "$C_ACC" "$C_OFF" "$C_ACC" "$C_OFF" "$C_BOLD" "$VERSION" "$C_OFF"
+  printf '  %s│%s ᴗ %s│%s  claux [command]\n' "$C_ACC" "$C_OFF" "$C_ACC" "$C_OFF"
+  printf '  %s╰┬─┬╯%s  %sor claude-termux [command]%s\n' "$C_ACC" "$C_OFF" "$C_DIM" "$C_OFF"
   group "Claude Code"
   cmd_ here he "start Claude in this folder"
   cmd_ new-version nv "look for a newer version"

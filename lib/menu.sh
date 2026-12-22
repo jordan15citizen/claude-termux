@@ -21,9 +21,13 @@ OFF="$ESC[0m" BOLD="$ESC[1m"
 if [ -z "${NO_COLOR:-}" ]; then
   ACCENT="$ESC[38;5;173m" DIM="$ESC[90m" GOOD="$ESC[32m" WARN="$ESC[33m" BAD="$ESC[31m"
   BAR="$ESC[1;38;5;16;48;5;173m"
+  HAT="$ESC[38;5;160m" FUR="$ESC[97m" BRIM="$ESC[97;48;5;160m"
 else
   ACCENT="" DIM="" GOOD="" WARN="" BAD="" BAR="$ESC[7m"
+  HAT="" FUR="" BRIM=""
 fi
+xmas=""
+[ "$(date +%m)" != 12 ] || xmas=1
 
 enter() {
   # -icrnl: $(...) would eat the newline that Enter otherwise sends
@@ -61,11 +65,13 @@ read_status() {
   installed=$(readlink "$PD_BASE/containers/debian/rootfs/root/.local/bin/claude" ||
     readlink "$PD_BASE/installed-rootfs/debian/root/.local/bin/claude")
   installed=${installed##*/}
+  face="• •" mouth=ᴗ
+  [ -z "$xmas" ] || face="^ ^"
   case "$installed:$pin" in
-    :*) claude="$BAD●$OFF not installed" ;;
+    :*) face="x x" mouth=_ claude="$BAD●$OFF not installed" ;;
     *:latest | *:stable) claude="$GOOD●$OFF $installed ${DIM}unlocked$OFF" ;;
     "$pin:$pin") claude="$GOOD●$OFF $installed ${DIM}locked$OFF" ;;
-    *) claude="$WARN●$OFF $installed, pinned to ${pin:-nothing}" ;;
+    *) face="• •" mouth=o claude="$WARN●$OFF $installed, pinned to ${pin:-nothing}" ;;
   esac
   theme=$(sed -n 's/^# claude-termux style: //p' "$COLORS" 2>/dev/null)
   memory=$(awk -v on="$ACCENT" -v off="$DIM" -v end="$OFF" '
@@ -94,18 +100,30 @@ line() {
 card() { line "$DIM│$OFF $1$ESC[${W}G$DIM│$OFF$ESC[K"; }
 
 draw_card() {
+  if [ "$W" -ge 46 ]; then
+    m1="$ACCENT╭───╮$OFF  " m2="$ACCENT│$OFF$face$ACCENT│$OFF  "
+    m3="$ACCENT│$OFF $mouth $ACCENT│$OFF  " m4="$ACCENT╰┬─┬╯$OFF  "
+    room=$((W - 20))
+  else
+    m1="$ACCENT✻$OFF " m2="  " m3="  " m4="  "
+    room=$((W - 15))
+  fi
   folder=$here cut=""
-  while [ ${#folder} -gt $((W - 15)) ]; do
+  while [ ${#folder} -gt "$room" ]; do
     case "$folder" in
       */*) folder=${folder#*/} cut="…/" ;;
       *) break ;;
     esac
   done
   line "$DIM╭$rule╮$OFF"
-  card "$ACCENT✻$OFF ${BOLD}claude-termux$OFF$ESC[$((W - ${#version} - 1))G$DIM$version$OFF"
-  card "  ${DIM}Claude$OFF  $claude"
-  card "  ${DIM}Folder$OFF  $cut$folder"
-  card "  ${DIM}Memory$OFF  $memory"
+  if [ -n "$hat" ]; then
+    m1="$BRIM▄▄▄▄▄$OFF  "
+    card " $HAT▟█▙$FUR●$OFF  ${HAT}Merry$OFF ${GOOD}Christmas!$OFF"
+  fi
+  card "$m1${BOLD}claude-termux$OFF$ESC[$((W - ${#version} - 1))G$DIM$version$OFF"
+  card "$m2${DIM}Claude$OFF  $claude"
+  card "$m3${DIM}Folder$OFF  $cut$folder"
+  card "$m4${DIM}Memory$OFF  $memory"
   line "$DIM╰$rule╯$OFF"
 }
 
@@ -114,8 +132,12 @@ draw() {
   redraw="" frame="" y=0 hits=" " heads="" gaps=""
   spare=$((rows - count - 3))
   if [ "$spare" -ge $((groups + 5)) ]; then
+    hat=""
+    if [ -n "$xmas" ] && [ "$W" -ge 46 ] && [ "$spare" -ge $((groups + 6)) ]; then
+      hat=1
+    fi
     draw_card
-    spare=$((spare - 5))
+    spare=$((spare - 5 - ${hat:-0}))
   else
     line " $ACCENT✻$OFF ${BOLD}claude-termux$OFF $DIM$version$OFF  $claude"
   fi

@@ -12,7 +12,7 @@
 set -eu
 
 # Installer version (semver). Keep in step with the VERSION file and CHANGELOG.md.
-CLAUDE_TERMUX_VERSION="0.9.1"
+CLAUDE_TERMUX_VERSION="0.9.2"
 
 # Pinned to a build seen working, because some builds crash on arm64 under PRoot
 # (2.1.347 to 2.1.353: oven-sh/bun#50912, anthropics/claude-code#117449).
